@@ -1,0 +1,74 @@
+diff --git a/lib/rooms/application.ex b/lib/rooms/application.ex
+index aa0c8a0..0351154 100644
+--- a/lib/rooms/application.ex
++++ b/lib/rooms/application.ex
+@@ -12,6 +12,7 @@ defmodule Rooms.Application do
+       Rooms.Repo,
+       {DNSCluster, query: Application.get_env(:rooms, :dns_cluster_query) || :ignore},
+       {Phoenix.PubSub, name: Rooms.PubSub},
++      Rooms.Presence,
+       # Start a worker by calling: Rooms.Worker.start_link(arg)
+       # {Rooms.Worker, arg},
+       # Start to serve requests, typically the last entry
+diff --git a/lib/rooms/presence.ex b/lib/rooms/presence.ex
+new file mode 100644
+index 0000000..c0221eb
+--- /dev/null
++++ b/lib/rooms/presence.ex
+@@ -0,0 +1,9 @@
++defmodule Rooms.Presence do
++  @moduledoc """
++  Tracks who is in a room.
++  """
++
++  use Phoenix.Presence,
++    otp_app: :rooms,
++    pubsub_server: Rooms.PubSub
++end
+diff --git a/lib/rooms_web/live/room_live/show.ex b/lib/rooms_web/live/room_live/show.ex
+index bad8656..769865f 100644
+--- a/lib/rooms_web/live/room_live/show.ex
++++ b/lib/rooms_web/live/room_live/show.ex
+@@ -10,12 +10,31 @@ defmodule RoomsWeb.RoomLive.Show do
+   @impl true
+   def mount(%{"id" => id}, _session, socket) do
+     room = Chat.get_room!(id)
++    topic = Chat.topic(room)
++
++    if connected?(socket) do
++      Rooms.Presence.track(
++        self(),
++        topic,
++        to_string(socket.assigns.current_scope.user.id),
++        %{email: socket.assigns.current_scope.user.email}
++      )
++
++      Phoenix.PubSub.subscribe(Rooms.PubSub, topic)
++    end
+ 
+     {:ok,
+      socket
+      |> assign(:room, room)
+      |> assign(:messages, Chat.list_messages(room))
+-     |> assign(:form, to_form(%{"body" => ""}, as: :message))}
++     |> assign(:form, to_form(%{"body" => ""}, as: :message))
++     |> assign(:presences, Rooms.Presence.list(Chat.topic(room)))}
++  end
++
++  @impl true
++  def handle_info(%Phoenix.Socket.Broadcast{event: "presence_diff", payload: _diff}, socket) do
++    presences = Rooms.Presence.list(Rooms.Chat.topic(socket.assigns.room))
++    {:noreply, assign(socket, :presences, presences)}
+   end
+ 
+   @impl true
+@@ -41,6 +60,9 @@ defmodule RoomsWeb.RoomLive.Show do
+         <:subtitle>{@room.topic}</:subtitle>
+       </.header>
+ 
++      <ul id="presence">
++        <li :for={{_id, meta} <- @presences}>{meta.metas |> hd() |> Map.get(:email)}</li>
++      </ul>
+       <div id="messages" class="space-y-2">
+         <article :for={message <- @messages} id={"message-#{message.id}"}>
+           <span class="font-medium">{message.user.email}</span>

@@ -1,0 +1,50 @@
+diff --git a/lib/pantry/oban_config.ex b/lib/pantry/oban_config.ex
+index 856084c..1711335 100644
+--- a/lib/pantry/oban_config.ex
++++ b/lib/pantry/oban_config.ex
+@@ -4,5 +4,5 @@ defmodule Pantry.ObanConfig do
+   """
+ 
+   @spec crontab() :: list()
+-  def crontab, do: []
++  def crontab, do: [{"0 * * * *", Pantry.Workers.ExpireDraftsWorker}]
+ end
+diff --git a/lib/pantry/workers/expire_drafts.ex b/lib/pantry/workers/expire_drafts.ex
+new file mode 100644
+index 0000000..47d8d1e
+--- /dev/null
++++ b/lib/pantry/workers/expire_drafts.ex
+@@ -0,0 +1,10 @@
++defmodule Pantry.Workers.ExpireDraftsWorker do
++  @moduledoc """
++  Hourly draft cleanup. The body can stay a no-op in this task.
++  """
++
++  use Oban.Worker, queue: :default
++
++  @impl Oban.Worker
++  def perform(%Oban.Job{}), do: :ok
++end
+diff --git a/lib/pantry/workers/publish_recipe.ex b/lib/pantry/workers/publish_recipe.ex
+new file mode 100644
+index 0000000..0f2ece7
+--- /dev/null
++++ b/lib/pantry/workers/publish_recipe.ex
+@@ -0,0 +1,17 @@
++defmodule Pantry.Workers.PublishRecipe do
++  @moduledoc """
++  Marks a recipe public. Unique for 60 seconds, up to 5 attempts.
++  """
++
++  use Oban.Worker, queue: :default, max_attempts: 5, unique: [period: 60]
++
++  alias Pantry.Recipes
++  alias Pantry.Repo
++
++  @impl Oban.Worker
++  def perform(%Oban.Job{args: %{"recipe_id" => id}}) do
++    recipe = Repo.get!(Recipes.Recipe, id)
++    {:ok, _} = Recipes.update_recipe(recipe, %{visibility: "public"})
++    :ok
++  end
++end

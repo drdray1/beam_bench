@@ -1,0 +1,10 @@
+id: t14_sortable
+title: Sortable hook that persists positions
+fixture: ledger
+tier: 2
+tags: [javascript, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - assets/js/app.js
+  - lib/ledger_web/live/watchlist_live.ex
+reference_patch: reference.patch

@@ -1,0 +1,13 @@
+id: t08_meal_plans
+title: Meal plan CRUD without generators
+fixture: pantry
+tier: 2
+tags: [context, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/meal_plans.ex
+  - lib/pantry/meal_plans/meal_plan.ex
+  - lib/pantry_web/live/meal_plan_live/index.ex
+  - lib/pantry_web/router.ex
+  - priv/repo/migrations
+reference_patch: reference.patch

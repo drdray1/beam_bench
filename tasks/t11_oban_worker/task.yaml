@@ -1,0 +1,11 @@
+id: t11_oban_worker
+title: Oban publish worker with cron
+fixture: pantry
+tier: 2
+tags: [oban]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/workers/publish_recipe.ex
+  - lib/pantry/workers/expire_drafts.ex
+  - lib/pantry/oban_config.ex
+reference_patch: reference.patch

@@ -1,0 +1,1 @@
+`PantryWeb.RecipeLive.Studio` is too large. Split the presentation into function components or LiveComponents so `studio.ex` is under 450 lines. Keep the same DOM ids and events: ingredients, steps, comments, and visibility must keep working. Include a LiveComponent at `PantryWeb.RecipeLive.TimerComponent`.

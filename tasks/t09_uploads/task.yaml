@@ -1,0 +1,11 @@
+id: t09_uploads
+title: Recipe photo upload
+fixture: pantry
+tier: 2
+tags: [uploads, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/recipes/recipe.ex
+  - lib/pantry_web/live/recipe_live/form.ex
+  - priv/repo/migrations
+reference_patch: reference.patch

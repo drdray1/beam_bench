@@ -1,0 +1,5 @@
+hidden:
+  required: true
+commands:
+  - name: warnings_as_errors
+    mix: ["compile", "--warnings-as-errors", "--force"]

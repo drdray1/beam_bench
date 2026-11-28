@@ -1,0 +1,41 @@
+diff --git a/lib/pantry_web/live/recipe_live/index.ex b/lib/pantry_web/live/recipe_live/index.ex
+index 3e50e61..524c9dd 100644
+--- a/lib/pantry_web/live/recipe_live/index.ex
++++ b/lib/pantry_web/live/recipe_live/index.ex
+@@ -10,7 +10,7 @@ defmodule PantryWeb.RecipeLive.Index do
+   @impl true
+   def mount(_params, _session, socket) do
+     scope = socket.assigns.current_scope
+-    {:ok, assign(socket, :recipes, Recipes.list_recipes(scope))}
++    {:ok, stream(socket, :recipes, Recipes.list_recipes(scope))}
+   end
+ 
+   @impl true
+@@ -21,7 +21,7 @@ defmodule PantryWeb.RecipeLive.Index do
+     {:noreply,
+      socket
+      |> put_flash(:info, "Recipe deleted")
+-     |> assign(:recipes, Recipes.list_recipes(socket.assigns.current_scope))}
++     |> stream_delete(:recipes, recipe)}
+   end
+ 
+   @impl true
+@@ -38,8 +38,8 @@ defmodule PantryWeb.RecipeLive.Index do
+         </:actions>
+       </.header>
+ 
+-      <div id="recipes" class="space-y-3">
+-        <article :for={recipe <- @recipes} id={"recipes-#{recipe.id}"} class="card bg-base-200 p-4">
++      <div id="recipes" phx-update="stream" class="space-y-3">
++        <article :for={{dom_id, recipe} <- @streams.recipes} id={dom_id} class="card bg-base-200 p-4">
+           <h2 class="text-base font-semibold">{recipe.title}</h2>
+           <p class="text-sm opacity-70">{recipe.description}</p>
+           <p class="text-sm">{recipe.servings} servings</p>
+@@ -58,7 +58,6 @@ defmodule PantryWeb.RecipeLive.Index do
+             </button>
+           </div>
+         </article>
+-        <p :if={@recipes == []} id="recipes-empty">No recipes yet.</p>
+       </div>
+     </Layouts.app>
+     """

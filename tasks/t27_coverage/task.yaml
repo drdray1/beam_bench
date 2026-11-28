@@ -1,0 +1,9 @@
+id: t27_coverage
+title: Raise Recipes coverage to 85 percent
+fixture: pantry
+tier: 4
+tags: [testing, coverage]
+timeout_seconds: 900
+allowed_paths:
+  - test/pantry/recipes_coverage_test.exs
+reference_patch: reference.patch

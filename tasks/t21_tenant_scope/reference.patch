@@ -1,0 +1,208 @@
+diff --git a/lib/pantry/recipes.ex b/lib/pantry/recipes.ex
+index 5a87774..3eff6a3 100644
+--- a/lib/pantry/recipes.ex
++++ b/lib/pantry/recipes.ex
+@@ -31,10 +31,11 @@ defmodule Pantry.Recipes do
+ 
+   This function does not apply a user scope.
+   """
+-  @spec get_recipe!(integer()) :: Recipe.t()
+-  def get_recipe!(id) do
++  @spec get_recipe!(Scope.t(), integer()) :: Recipe.t()
++  def get_recipe!(%Scope{user: user}, id) do
+     Recipe
+-    |> Repo.get!(id)
++    |> where([r], r.id == ^id and r.user_id == ^user.id)
++    |> Repo.one!()
+     |> Repo.preload(ingredients: from(i in Ingredient, order_by: i.position), comments: :user)
+   end
+ 
+diff --git a/lib/pantry_web/live/recipe_live/form.ex b/lib/pantry_web/live/recipe_live/form.ex
+index e0a47d2..0a0b0d2 100644
+--- a/lib/pantry_web/live/recipe_live/form.ex
++++ b/lib/pantry_web/live/recipe_live/form.ex
+@@ -23,7 +23,7 @@ defmodule PantryWeb.RecipeLive.Form do
+   end
+ 
+   defp apply_action(socket, :edit, %{"id" => id}) do
+-    recipe = Recipes.get_recipe!(id)
++    recipe = Recipes.get_recipe!(socket.assigns.current_scope, id)
+ 
+     socket
+     |> assign(:page_title, "Edit recipe")
+diff --git a/lib/pantry_web/live/recipe_live/index.ex b/lib/pantry_web/live/recipe_live/index.ex
+index 3e50e61..254100a 100644
+--- a/lib/pantry_web/live/recipe_live/index.ex
++++ b/lib/pantry_web/live/recipe_live/index.ex
+@@ -15,7 +15,7 @@ defmodule PantryWeb.RecipeLive.Index do
+ 
+   @impl true
+   def handle_event("delete", %{"id" => id}, socket) do
+-    recipe = Recipes.get_recipe!(id)
++    recipe = Recipes.get_recipe!(socket.assigns.current_scope, id)
+     {:ok, _} = Recipes.delete_recipe(recipe)
+ 
+     {:noreply,
+diff --git a/lib/pantry_web/live/recipe_live/show.ex b/lib/pantry_web/live/recipe_live/show.ex
+index 8ad069d..89b6dd9 100644
+--- a/lib/pantry_web/live/recipe_live/show.ex
++++ b/lib/pantry_web/live/recipe_live/show.ex
+@@ -9,8 +9,13 @@ defmodule PantryWeb.RecipeLive.Show do
+ 
+   @impl true
+   def mount(%{"id" => id}, _session, socket) do
+-    recipe = Recipes.get_recipe!(id)
+-    {:ok, assign(socket, :recipe, recipe)}
++    try do
++      recipe = Recipes.get_recipe!(socket.assigns.current_scope, id)
++      {:ok, assign(socket, :recipe, recipe)}
++    rescue
++      Ecto.NoResultsError ->
++        {:ok, socket |> put_flash(:error, "Recipe not found") |> redirect(to: ~p"/recipes")}
++    end
+   end
+ 
+   @impl true
+diff --git a/lib/pantry_web/live/recipe_live/studio.ex b/lib/pantry_web/live/recipe_live/studio.ex
+index e587915..56843d8 100644
+--- a/lib/pantry_web/live/recipe_live/studio.ex
++++ b/lib/pantry_web/live/recipe_live/studio.ex
+@@ -15,7 +15,7 @@ defmodule PantryWeb.RecipeLive.Studio do
+ 
+   @impl true
+   def mount(%{"id" => id}, _session, socket) do
+-    recipe = Recipes.get_recipe!(id)
++    recipe = Recipes.get_recipe!(socket.assigns.current_scope, id)
+ 
+     {:ok,
+      socket
+@@ -55,7 +55,7 @@ defmodule PantryWeb.RecipeLive.Studio do
+   def handle_event("save_meta", %{"recipe" => params}, socket) do
+     case Recipes.update_recipe(socket.assigns.recipe, params) do
+       {:ok, recipe} ->
+-        recipe = Recipes.get_recipe!(recipe.id)
++        recipe = Recipes.get_recipe!(socket.assigns.current_scope, recipe.id)
+ 
+         {:noreply,
+          socket
+@@ -71,13 +71,15 @@ defmodule PantryWeb.RecipeLive.Studio do
+   def handle_event("set_visibility", %{"visibility" => visibility}, socket)
+       when visibility in ["private", "public"] do
+     {:ok, recipe} = Recipes.update_recipe(socket.assigns.recipe, %{visibility: visibility})
+-    {:noreply, assign(socket, :recipe, Recipes.get_recipe!(recipe.id))}
++
++    {:noreply,
++     assign(socket, :recipe, Recipes.get_recipe!(socket.assigns.current_scope, recipe.id))}
+   end
+ 
+   def handle_event("add_ingredient", %{"ingredient" => attrs}, socket) do
+     case Recipes.add_ingredient(socket.assigns.recipe, attrs) do
+       {:ok, _ingredient} ->
+-        recipe = Recipes.get_recipe!(socket.assigns.recipe.id)
++        recipe = Recipes.get_recipe!(socket.assigns.current_scope, socket.assigns.recipe.id)
+ 
+         {:noreply,
+          socket
+@@ -99,7 +101,12 @@ defmodule PantryWeb.RecipeLive.Studio do
+       {:ok, _} = Recipes.delete_ingredient(ingredient)
+     end
+ 
+-    {:noreply, assign(socket, :recipe, Recipes.get_recipe!(socket.assigns.recipe.id))}
++    {:noreply,
++     assign(
++       socket,
++       :recipe,
++       Recipes.get_recipe!(socket.assigns.current_scope, socket.assigns.recipe.id)
++     )}
+   end
+ 
+   def handle_event(
+@@ -113,7 +120,12 @@ defmodule PantryWeb.RecipeLive.Studio do
+       _ = Recipes.update_ingredient(ingredient, %{name: name, amount: amount})
+     end
+ 
+-    {:noreply, assign(socket, :recipe, Recipes.get_recipe!(socket.assigns.recipe.id))}
++    {:noreply,
++     assign(
++       socket,
++       :recipe,
++       Recipes.get_recipe!(socket.assigns.current_scope, socket.assigns.recipe.id)
++     )}
+   end
+ 
+   def handle_event("add_step", %{"body" => body}, socket) do
+@@ -218,7 +230,10 @@ defmodule PantryWeb.RecipeLive.Studio do
+         {:noreply,
+          socket
+          |> assign(:comment_draft, "")
+-         |> assign(:recipe, Recipes.get_recipe!(socket.assigns.recipe.id))}
++         |> assign(
++           :recipe,
++           Recipes.get_recipe!(socket.assigns.current_scope, socket.assigns.recipe.id)
++         )}
+ 
+       {:error, _changeset} ->
+         {:noreply, assign(socket, :notice, "Comment needs a few words")}
+@@ -232,7 +247,12 @@ defmodule PantryWeb.RecipeLive.Studio do
+       {:ok, _} = Recipes.delete_comment(comment)
+     end
+ 
+-    {:noreply, assign(socket, :recipe, Recipes.get_recipe!(socket.assigns.recipe.id))}
++    {:noreply,
++     assign(
++       socket,
++       :recipe,
++       Recipes.get_recipe!(socket.assigns.current_scope, socket.assigns.recipe.id)
++     )}
+   end
+ 
+   def handle_event("timer_preset", %{"seconds" => seconds}, socket) do
+@@ -287,7 +307,7 @@ defmodule PantryWeb.RecipeLive.Studio do
+ 
+     socket
+     |> assign(:steps, steps)
+-    |> assign(:recipe, Recipes.get_recipe!(recipe.id))
++    |> assign(:recipe, Recipes.get_recipe!(socket.assigns.current_scope, recipe.id))
+   end
+ 
+   defp persist_lines(socket, lines, field) do
+@@ -296,7 +316,7 @@ defmodule PantryWeb.RecipeLive.Studio do
+ 
+     socket
+     |> assign(field, lines)
+-    |> assign(:recipe, Recipes.get_recipe!(recipe.id))
++    |> assign(:recipe, Recipes.get_recipe!(socket.assigns.current_scope, recipe.id))
+   end
+ 
+   defp decode_lines(nil), do: []
+@@ -315,7 +335,7 @@ defmodule PantryWeb.RecipeLive.Studio do
+ 
+     socket
+     |> assign(:checks, checks)
+-    |> assign(:recipe, Recipes.get_recipe!(recipe.id))
++    |> assign(:recipe, Recipes.get_recipe!(socket.assigns.current_scope, recipe.id))
+   end
+ 
+   defp schedule_tick(socket) do
+diff --git a/test/pantry/recipes_test.exs b/test/pantry/recipes_test.exs
+index f9cdc75..960ce85 100644
+--- a/test/pantry/recipes_test.exs
++++ b/test/pantry/recipes_test.exs
+@@ -18,7 +18,7 @@ defmodule Pantry.RecipesTest do
+     assert {:ok, updated} = Recipes.update_recipe(recipe, %{title: "Weeknight chili"})
+     assert updated.title == "Weeknight chili"
+ 
+-    loaded = Recipes.get_recipe!(recipe.id)
++    loaded = Recipes.get_recipe!(scope, recipe.id)
+     assert loaded.title == "Weeknight chili"
+ 
+     assert {:ok, _} = Recipes.delete_recipe(loaded)
+@@ -28,7 +28,7 @@ defmodule Pantry.RecipesTest do
+   test "adds an ingredient", %{scope: scope} do
+     {:ok, recipe} = Recipes.create_recipe(scope, %{title: "Chili", servings: 4})
+     assert {:ok, ingredient} = Recipes.add_ingredient(recipe, %{name: "Beans", amount: "2 cans"})
+-    loaded = Recipes.get_recipe!(recipe.id)
++    loaded = Recipes.get_recipe!(scope, recipe.id)
+     assert Enum.map(loaded.ingredients, & &1.id) == [ingredient.id]
+   end
+ 

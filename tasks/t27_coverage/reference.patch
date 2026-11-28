@@ -1,0 +1,65 @@
+diff --git a/test/pantry/recipes_coverage_test.exs b/test/pantry/recipes_coverage_test.exs
+new file mode 100644
+index 0000000..ed4f1c7
+--- /dev/null
++++ b/test/pantry/recipes_coverage_test.exs
+@@ -0,0 +1,59 @@
++defmodule Pantry.RecipesCoverageTest do
++  use Pantry.DataCase, async: true
++
++  alias Pantry.Accounts.Scope
++  alias Pantry.Recipes
++
++  setup do
++    user = Pantry.AccountsFixtures.user_fixture()
++    scope = Scope.for_user(user)
++
++    {:ok, recipe} =
++      Recipes.create_recipe(scope, %{title: "Soup", servings: 2, description: "Tomato"})
++
++    %{scope: scope, recipe: recipe, user: user}
++  end
++
++  test "duplicate copies the recipe", %{scope: scope, recipe: recipe} do
++    {:ok, _} = Recipes.add_ingredient(recipe, %{name: "Tomato", amount: "2"})
++    assert {:ok, copy} = Recipes.duplicate_recipe(scope, recipe.id)
++    assert copy.title == "Soup (copy)"
++    assert copy.visibility == "private"
++    assert {:error, :not_found} = Recipes.duplicate_recipe(scope, -1)
++  end
++
++  test "archive and restore", %{scope: scope, recipe: recipe} do
++    assert {:ok, archived} = Recipes.archive_recipe(scope, recipe.id)
++    assert archived.archived_at
++    assert {:error, :already_archived} = Recipes.archive_recipe(scope, recipe.id)
++    assert {:ok, restored} = Recipes.restore_recipe(scope, recipe.id)
++    assert restored.archived_at == nil
++    assert {:error, :not_archived} = Recipes.restore_recipe(scope, recipe.id)
++    assert {:error, :not_found} = Recipes.archive_recipe(scope, -1)
++    assert {:error, :not_found} = Recipes.restore_recipe(scope, -1)
++  end
++
++  test "search and blank search", %{scope: scope} do
++    assert [_] = Recipes.search_recipes(scope, "soup")
++    assert [_] = Recipes.search_recipes(scope, "")
++    assert [] = Recipes.search_recipes(scope, "nope")
++    assert [_] = Recipes.search_recipes(scope, "tom")
++  end
++
++  test "nutrition labels", %{recipe: recipe} do
++    assert %{label: "empty"} = Recipes.nutrition_estimate(%{recipe | ingredients: []})
++    light = Enum.map(1..2, &%{name: "i#{&1}"})
++    assert %{label: "light"} = Recipes.nutrition_estimate(%{recipe | ingredients: light})
++    balanced = Enum.map(1..5, &%{name: "i#{&1}"})
++    assert %{label: "balanced"} = Recipes.nutrition_estimate(%{recipe | ingredients: balanced})
++    hearty = Enum.map(1..9, &%{name: "i#{&1}"})
++    assert %{label: "hearty"} = Recipes.nutrition_estimate(%{recipe | ingredients: hearty})
++  end
++
++  test "publish", %{scope: scope, recipe: recipe} do
++    assert {:ok, public} = Recipes.publish_recipe(scope, recipe.id)
++    assert public.visibility == "public"
++    assert {:error, :already_public} = Recipes.publish_recipe(scope, recipe.id)
++    assert {:error, :not_found} = Recipes.publish_recipe(scope, -1)
++  end
++end

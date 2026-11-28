@@ -1,0 +1,9 @@
+id: t15_rate_limit
+title: Rate-limit chat sends
+fixture: rooms
+tier: 2
+tags: [liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms_web/live/room_live/show.ex
+reference_patch: reference.patch

@@ -1,0 +1,9 @@
+hidden:
+  required: false
+mutations:
+  test_file: test/pantry_web/live/recipe_index_coverage_test.exs
+  mutations:
+    - id: skip_delete
+      path: lib/pantry_web/live/recipe_live/index.ex
+      from: "{:ok, _} = Recipes.delete_recipe(recipe)"
+      to: "{:ok, recipe}"

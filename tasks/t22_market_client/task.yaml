@@ -1,0 +1,9 @@
+id: t22_market_client
+title: HTTP market client behind the behaviour
+fixture: ledger
+tier: 3
+tags: [req, behaviour]
+timeout_seconds: 900
+allowed_paths:
+  - lib/ledger/market/http_client.ex
+reference_patch: reference.patch

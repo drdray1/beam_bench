@@ -1,0 +1,11 @@
+id: t18_presence
+title: Track who is in the room
+fixture: rooms
+tier: 3
+tags: [presence, otp]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms/presence.ex
+  - lib/rooms/application.ex
+  - lib/rooms_web/live/room_live/show.ex
+reference_patch: reference.patch

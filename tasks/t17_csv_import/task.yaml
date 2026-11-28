@@ -1,0 +1,9 @@
+id: t17_csv_import
+title: Import watchlist rows with Ecto.Multi semantics
+fixture: ledger
+tier: 2
+tags: [ecto, csv]
+timeout_seconds: 900
+allowed_paths:
+  - lib/ledger/watchlist.ex
+reference_patch: reference.patch

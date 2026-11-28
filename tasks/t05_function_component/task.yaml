@@ -1,0 +1,10 @@
+id: t05_function_component
+title: Extract a recipe card component
+fixture: pantry
+tier: 1
+tags: [components]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/live/recipe_live/index.ex
+  - lib/pantry_web/components/recipe_components.ex
+reference_patch: reference.patch

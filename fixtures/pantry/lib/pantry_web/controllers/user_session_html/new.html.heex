@@ -1,0 +1,24 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.header>Log in</.header>
+  <form action={~p"/users/log-in"} method="post" id="login-form" class="space-y-4">
+    <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
+    <label class="fieldset">
+      <span class="label">Email</span>
+      <input type="email" name="user[email]" id="user_email" class="input w-full" required />
+    </label>
+    <label class="fieldset">
+      <span class="label">Password</span>
+      <input
+        type="password"
+        name="user[password]"
+        id="user_password"
+        class="input w-full"
+        required
+      />
+    </label>
+    <button class="btn btn-primary">Log in</button>
+  </form>
+  <p class="text-sm">
+    New here? <.link href={~p"/users/register"} class="link">Create an account</.link>
+  </p>
+</Layouts.app>

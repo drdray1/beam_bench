@@ -1,0 +1,9 @@
+id: t12_assign_async
+title: Load quotes with assign_async
+fixture: ledger
+tier: 2
+tags: [async, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/ledger_web/live/watchlist_live.ex
+reference_patch: reference.patch

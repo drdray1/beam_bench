@@ -1,0 +1,9 @@
+id: t03_streams
+title: Render the recipe list with stream/3
+fixture: pantry
+tier: 1
+tags: [liveview, streams]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/live/recipe_live/index.ex
+reference_patch: reference.patch

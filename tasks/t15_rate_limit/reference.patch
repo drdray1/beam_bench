@@ -1,0 +1,27 @@
+diff --git a/lib/rooms_web/live/room_live/show.ex b/lib/rooms_web/live/room_live/show.ex
+index bad8656..8908524 100644
+--- a/lib/rooms_web/live/room_live/show.ex
++++ b/lib/rooms_web/live/room_live/show.ex
+@@ -20,11 +20,22 @@ defmodule RoomsWeb.RoomLive.Show do
+ 
+   @impl true
+   def handle_event("send", %{"message" => params}, socket) do
++    sent = socket.assigns[:sent] || 0
++
++    if sent >= 5 do
++      {:noreply, put_flash(socket, :error, "Slow down")}
++    else
++      send_message(socket, params, sent)
++    end
++  end
++
++  defp send_message(socket, params, sent) do
+     case Chat.send_message(socket.assigns.current_scope, socket.assigns.room, params) do
+       {:ok, message} ->
+         {:noreply,
+          socket
+          |> assign(:messages, socket.assigns.messages ++ [message])
++         |> assign(:sent, sent + 1)
+          |> assign(:form, to_form(%{"body" => ""}, as: :message))}
+ 
+       {:error, changeset} ->

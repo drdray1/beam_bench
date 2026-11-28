@@ -1,0 +1,56 @@
+diff --git a/lib/rooms/chat/message_cache.ex b/lib/rooms/chat/message_cache.ex
+new file mode 100644
+index 0000000..affbc55
+--- /dev/null
++++ b/lib/rooms/chat/message_cache.ex
+@@ -0,0 +1,50 @@
++defmodule Rooms.Chat.MessageCache do
++  @moduledoc """
++  GenServer + ETS cache. Fresh rows are newer than `ttl_ms`. Older rows are
++  served as `:stale` until `invalidate/2`.
++  """
++
++  use GenServer
++
++  def start_link(opts) do
++    GenServer.start_link(__MODULE__, opts, name: opts[:name])
++  end
++
++  def lookup(server, room_id), do: GenServer.call(server, {:lookup, room_id})
++  def put(server, room_id, messages), do: GenServer.call(server, {:put, room_id, messages})
++  def invalidate(server, room_id), do: GenServer.call(server, {:invalidate, room_id})
++
++  @impl true
++  def init(opts) do
++    table = :ets.new(:message_cache, [:set, :protected])
++    {:ok, %{table: table, ttl: Keyword.get(opts, :ttl_ms, 5_000)}}
++  end
++
++  @impl true
++  def handle_call({:lookup, room_id}, _from, state) do
++    now = System.monotonic_time(:millisecond)
++
++    reply =
++      case :ets.lookup(state.table, room_id) do
++        [] ->
++          :miss
++
++        [{^room_id, messages, stored}] ->
++          kind = if now - stored <= state.ttl, do: :fresh, else: :stale
++          {:ok, messages, kind}
++      end
++
++    {:reply, reply, state}
++  end
++
++  def handle_call({:put, room_id, messages}, _from, state) do
++    now = System.monotonic_time(:millisecond)
++    :ets.insert(state.table, {room_id, messages, now})
++    {:reply, :ok, state}
++  end
++
++  def handle_call({:invalidate, room_id}, _from, state) do
++    :ets.delete(state.table, room_id)
++    {:reply, :ok, state}
++  end
++end

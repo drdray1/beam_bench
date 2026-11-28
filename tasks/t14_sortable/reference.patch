@@ -1,0 +1,67 @@
+diff --git a/assets/js/app.js b/assets/js/app.js
+index b3f6034..e6281b8 100644
+--- a/assets/js/app.js
++++ b/assets/js/app.js
+@@ -23,13 +23,24 @@ import "phoenix_html"
+ import {Socket} from "phoenix"
+ import {LiveSocket} from "phoenix_live_view"
+ import {hooks as colocatedHooks} from "phoenix-colocated/ledger"
++
++const Hooks = {
++  Sortable: {
++    mounted() {
++      this.el.addEventListener("pointerup", () => {
++        const ids = [...this.el.querySelectorAll("[data-id]")].map((el) => el.dataset.id)
++        this.pushEvent("reorder", {ids})
++      })
++    }
++  }
++}
+ import topbar from "../vendor/topbar"
+ 
+ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+ const liveSocket = new LiveSocket("/live", Socket, {
+   longPollFallbackMs: 2500,
+   params: {_csrf_token: csrfToken},
+-  hooks: {...colocatedHooks},
++  hooks: {...colocatedHooks, ...Hooks},
+ })
+ 
+ // Show progress bar on live navigation and form submits
+diff --git a/lib/ledger_web/live/watchlist_live.ex b/lib/ledger_web/live/watchlist_live.ex
+index d619ff4..073a973 100644
+--- a/lib/ledger_web/live/watchlist_live.ex
++++ b/lib/ledger_web/live/watchlist_live.ex
+@@ -37,6 +37,16 @@ defmodule LedgerWeb.WatchlistLive do
+   end
+ 
+   @impl true
++  def handle_event("reorder", %{"ids" => ids}, socket) do
++    :ok = Watchlist.reorder(socket.assigns.current_scope, ids)
++    items = Watchlist.list_items(socket.assigns.current_scope)
++
++    {:noreply,
++     socket
++     |> assign(:items, items)
++     |> assign(:prices, load_prices(items))}
++  end
++
+   def handle_event("delete", %{"id" => id}, socket) do
+     _ = Watchlist.delete_item(socket.assigns.current_scope, id)
+     items = Watchlist.list_items(socket.assigns.current_scope)
+@@ -72,8 +82,13 @@ defmodule LedgerWeb.WatchlistLive do
+ 
+       <p :if={@prices == :error} id="quotes-error">Quotes could not be loaded.</p>
+ 
+-      <ul id="positions" class="space-y-2">
+-        <li :for={item <- @items} id={"position-#{item.id}"} data-position={item.position}>
++      <ul id="positions" phx-hook="Sortable" class="space-y-2">
++        <li
++          :for={item <- @items}
++          id={"position-#{item.id}"}
++          data-id={item.id}
++          data-position={item.position}
++        >
+           <span class="font-medium">{item.symbol}</span>
+           <span :if={is_map(@prices)} id={"price-#{item.symbol}"}>{@prices[item.symbol]}</span>
+           <button

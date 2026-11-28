@@ -1,0 +1,9 @@
+id: t07_liveview_test
+title: Write a LiveView test that catches a broken delete
+fixture: pantry
+tier: 1
+tags: [testing]
+timeout_seconds: 900
+allowed_paths:
+  - test/pantry_web/live/recipe_index_coverage_test.exs
+reference_patch: reference.patch

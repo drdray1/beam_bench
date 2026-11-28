@@ -1,0 +1,49 @@
+diff --git a/lib/pantry_web/live/recipe_live/index.ex b/lib/pantry_web/live/recipe_live/index.ex
+index 3e50e61..1eba529 100644
+--- a/lib/pantry_web/live/recipe_live/index.ex
++++ b/lib/pantry_web/live/recipe_live/index.ex
+@@ -10,10 +10,33 @@ defmodule PantryWeb.RecipeLive.Index do
+   @impl true
+   def mount(_params, _session, socket) do
+     scope = socket.assigns.current_scope
+-    {:ok, assign(socket, :recipes, Recipes.list_recipes(scope))}
++    {:ok, assign(socket, q: "", recipes: Recipes.list_recipes(scope))}
+   end
+ 
+   @impl true
++  def handle_params(params, _uri, socket) do
++    q = String.trim(params["q"] || "")
++    recipes = Recipes.list_recipes(socket.assigns.current_scope)
++
++    recipes =
++      if q == "" do
++        recipes
++      else
++        needle = String.downcase(q)
++
++        Enum.filter(recipes, fn recipe ->
++          String.contains?(String.downcase(recipe.title), needle)
++        end)
++      end
++
++    {:noreply, assign(socket, recipes: recipes, q: q)}
++  end
++
++  @impl true
++  def handle_event("filter", %{"q" => q}, socket) do
++    {:noreply, push_patch(socket, to: ~p"/recipes?#{%{q: q}}")}
++  end
++
+   def handle_event("delete", %{"id" => id}, socket) do
+     recipe = Recipes.get_recipe!(id)
+     {:ok, _} = Recipes.delete_recipe(recipe)
+@@ -38,6 +61,9 @@ defmodule PantryWeb.RecipeLive.Index do
+         </:actions>
+       </.header>
+ 
++      <form id="filter-form" phx-change="filter">
++        <input type="text" name="q" value={@q} placeholder="Filter" />
++      </form>
+       <div id="recipes" class="space-y-3">
+         <article :for={recipe <- @recipes} id={"recipes-#{recipe.id}"} class="card bg-base-200 p-4">
+           <h2 class="text-base font-semibold">{recipe.title}</h2>
