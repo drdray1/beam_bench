@@ -8,11 +8,10 @@ end
 
 defmodule BenchHarness.Adapters.CursorCLI do
   @moduledoc """
-  Stub for the Cursor CLI.
+  Stub. This adapter does not run the Cursor CLI.
 
-  Add an adapter that shells out to `agent` or `cursor-agent` with a
-  prompt file and parses its transcript into the normalized trace.
-  See `docs/harnesses/cursor.md`.
+  `prepare/1` and `run/1` return `{:error, :not_configured}`. See
+  `docs/harnesses/cursor.md` for the intended `agent` invocation.
   """
 
   alias BenchHarness.Adapters.NotConfigured
@@ -33,7 +32,10 @@ end
 
 defmodule BenchHarness.Adapters.Aider do
   @moduledoc """
-  Stub for Aider. See `docs/harnesses/aider.md`.
+  Stub. This adapter does not run Aider.
+
+  `prepare/1` and `run/1` return `{:error, :not_configured}`. See
+  `docs/harnesses/aider.md`.
   """
 
   alias BenchHarness.Adapters.NotConfigured
@@ -49,27 +51,12 @@ defmodule BenchHarness.Adapters.Aider do
   end
 end
 
-defmodule BenchHarness.Adapters.OpenCode do
-  @moduledoc """
-  Stub for OpenCode. See `docs/harnesses/opencode.md`.
-  """
-
-  alias BenchHarness.Adapters.NotConfigured
-
-  @behaviour BenchHarness.Adapter
-
-  @impl true
-  def prepare(_context), do: {:error, :not_configured}
-
-  @impl true
-  def run(_context) do
-    NotConfigured.run("opencode", "See docs/harnesses/opencode.md.")
-  end
-end
-
 defmodule BenchHarness.Adapters.CodexCLI do
   @moduledoc """
-  Stub for Codex CLI. See `docs/harnesses/codex.md`.
+  Stub. This adapter does not run the Codex CLI.
+
+  `prepare/1` and `run/1` return `{:error, :not_configured}`. See
+  `docs/harnesses/codex.md`.
   """
 
   alias BenchHarness.Adapters.NotConfigured

@@ -38,9 +38,16 @@ defmodule BenchCore.Runner do
         endpoint: attempt.run |> endpoint()
       }
 
-      case adapter.run(context) do
-        {:ok, outcome} ->
-          finish(attempt, task, dir, outcome, started)
+      case adapter.prepare(context) do
+        :ok ->
+          case adapter.run(context) do
+            {:ok, outcome} ->
+              _ = collect(adapter, context)
+              finish(attempt, task, dir, outcome, started)
+
+            {:error, reason} ->
+              fail(attempt, inspect(reason), started)
+          end
 
         {:error, reason} ->
           fail(attempt, inspect(reason), started)
@@ -194,6 +201,14 @@ defmodule BenchCore.Runner do
       "runs:#{attempt.run_id}",
       {:attempt, attempt.id, status}
     )
+  end
+
+  defp collect(adapter, context) do
+    if function_exported?(adapter, :collect, 1) do
+      adapter.collect(context)
+    else
+      :ok
+    end
   end
 
   defp endpoint(run) do

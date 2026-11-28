@@ -60,6 +60,12 @@ mix bench.run --model qwen2.5-coder-7b --harness openai_compatible --tasks t01_a
 
 # Claude Code headless, if `claude` is on PATH
 mix bench.run --model claude-sonnet --harness claude_code --tasks t01_add_cuisine
+
+# OpenCode headless. Model is provider/model. Mock replays a recorded JSONL stream.
+mix bench.run --harness opencode --model mock --tasks t01_add_cuisine
+mix bench.run --harness opencode --model anthropic/claude-sonnet-4-5 --tasks t01_add_cuisine
+BENCH_OPENCODE_BASE_URL=http://127.0.0.1:8080/v1 \
+  mix bench.run --harness opencode --model local/qwen2.5-coder-7b --tasks t01_add_cuisine
 ```
 
 `--executor docker` records that the attempt should run in the runner image. Build it with:
@@ -68,7 +74,7 @@ mix bench.run --model claude-sonnet --harness claude_code --tasks t01_add_cuisin
 docker build -t beam_bench_runner:1.18 -f docker/runner/Dockerfile .
 ```
 
-The image warms Hex deps for the three fixtures. `BenchCore.Executors.Docker` runs with `--network none` unless you pass a Docker network that can see only the inference server. Grading in `mix bench.run` uses the local Mix sandbox so CI does not need Docker-in-Docker. Use the Docker executor when you want the network and image isolation on a worker.
+The image warms Hex deps for the three fixtures and installs the OpenCode CLI (`opencode`). Cursor CLI, Aider, and Codex CLI are stubs and are not installed. `BenchCore.Executors.Docker` runs with `--network none` unless you pass a Docker network that can see only the inference server. Grading in `mix bench.run` uses the local Mix sandbox so CI does not need Docker-in-Docker. Use the Docker executor when you want the network and image isolation on a worker. A containerized OpenCode run needs a network that can reach its model endpoint.
 
 Export a run:
 
@@ -162,13 +168,17 @@ Implement `BenchHarness.Adapter`:
 @callback run(context) :: {:ok, %{trace: list, usage: map, turns: non_neg_integer, tool_calls: non_neg_integer}} | {:error, term()}
 ```
 
-Register the module in `BenchHarness.adapter!/1`. v1 includes:
+Register the module in `BenchHarness.adapter!/1`.
 
-- `minimal_loop` — read/write/list files and `mix` (`compile`, `test`, `format`, `credo`). `model: "mock"` replays `apps/bench_harness/priv/recordings/<task>.json`.
-- `openai_compatible` — chat-completions tools against llama.cpp, Ollama, vLLM, LM Studio, or OpenRouter.
-- `claude_code` — `claude -p --output-format stream-json`.
-
-Stubs and notes for Cursor CLI, Aider, OpenCode, and Codex CLI are in `docs/harnesses/`.
+| Harness | Status | How a run starts |
+| --- | --- | --- |
+| `minimal_loop` | implemented | Built-in read/write/list/`mix` loop. `--model mock` replays `priv/recordings/<task>.json`. |
+| `openai_compatible` | implemented | Chat-completions tools against llama.cpp, Ollama, vLLM, LM Studio, or OpenRouter. |
+| `claude_code` | implemented | `claude -p --output-format stream-json`. |
+| `opencode` | implemented | `opencode run --format json --auto --archived --standalone --model provider/model`. `--model mock` replays `priv/recordings/opencode_run.jsonl`. See `docs/harnesses/opencode.md`. |
+| `cursor_cli` | stub | Not implemented. `docs/harnesses/cursor.md`. |
+| `aider` | stub | Not implemented. `docs/harnesses/aider.md`. |
+| `codex_cli` | stub | Not implemented. `docs/harnesses/codex.md`. |
 
 ## Adding a model
 

@@ -15,6 +15,9 @@ defmodule BenchHarness.Adapters.ClaudeCode do
   end
 
   @impl true
+  def collect(_context), do: :ok
+
+  @impl true
   def run(context) do
     case bin() do
       nil ->

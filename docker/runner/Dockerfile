@@ -1,6 +1,10 @@
 FROM elixir:1.18.4
 
-RUN apt-get update && apt-get install -y --no-install-recommends git build-essential ca-certificates \
+# OpenCode is a real harness (`opencode run`). Cursor CLI, Aider, and Codex CLI
+# are stubs and are not installed.
+RUN apt-get update && apt-get install -y --no-install-recommends git build-essential ca-certificates curl \
+  && curl -fsSL https://opencode.ai/v2/install | bash \
+  && ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode \
   && rm -rf /var/lib/apt/lists/*
 
 RUN mix local.hex --force && mix local.rebar --force
