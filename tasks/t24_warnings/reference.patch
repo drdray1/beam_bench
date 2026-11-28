@@ -1,0 +1,27 @@
+diff --git a/lib/pantry/recipes/catalog.ex b/lib/pantry/recipes/catalog.ex
+index c3e6607..acb673b 100644
+--- a/lib/pantry/recipes/catalog.ex
++++ b/lib/pantry/recipes/catalog.ex
+@@ -3,7 +3,6 @@ defmodule Pantry.Recipes.Catalog do
+   Groups recipes for the kitchen index.
+   """
+ 
+-  alias Pantry.Accounts.User
+   alias Pantry.Recipes.Recipe
+ 
+   @doc """
+@@ -11,14 +10,9 @@ defmodule Pantry.Recipes.Catalog do
+   """
+   @spec summarize([Recipe.t()]) :: %{private: non_neg_integer(), public: non_neg_integer()}
+   def summarize(recipes) when is_list(recipes) do
+-    unused = length(recipes)
+-
+     Enum.reduce(recipes, %{private: 0, public: 0}, fn
+       %Recipe{visibility: "public"}, acc -> Map.update!(acc, :public, &(&1 + 1))
+       %Recipe{}, acc -> Map.update!(acc, :private, &(&1 + 1))
+     end)
+   end
+-
+-  defp never(recipes) when is_list(recipes), do: recipes
+-  defp never(recipes) when is_list(recipes), do: []
+ end

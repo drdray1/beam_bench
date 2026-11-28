@@ -1,0 +1,146 @@
+diff --git a/lib/pantry/recipes/recipe.ex b/lib/pantry/recipes/recipe.ex
+index c1f11d3..9c2c53c 100644
+--- a/lib/pantry/recipes/recipe.ex
++++ b/lib/pantry/recipes/recipe.ex
+@@ -11,6 +11,7 @@ defmodule Pantry.Recipes.Recipe do
+   schema "recipes" do
+     field :title, :string
+     field :description, :string
++    field :cuisine, :string
+     field :servings, :integer
+     field :prep_minutes, :integer
+     field :notes, :string
+@@ -36,6 +37,7 @@ defmodule Pantry.Recipes.Recipe do
+     |> cast(attrs, [
+       :title,
+       :description,
++      :cuisine,
+       :servings,
+       :prep_minutes,
+       :notes,
+@@ -47,7 +49,7 @@ defmodule Pantry.Recipes.Recipe do
+       :user_id,
+       :archived_at
+     ])
+-    |> validate_required([:title, :servings, :user_id])
++    |> validate_required([:title, :servings, :cuisine, :user_id])
+     |> validate_number(:servings, greater_than: 0)
+     |> validate_number(:prep_minutes, greater_than_or_equal_to: 0)
+     |> validate_inclusion(:visibility, ~w(private public))
+diff --git a/lib/pantry_web/live/recipe_live/form.ex b/lib/pantry_web/live/recipe_live/form.ex
+index e0a47d2..e567d3e 100644
+--- a/lib/pantry_web/live/recipe_live/form.ex
++++ b/lib/pantry_web/live/recipe_live/form.ex
+@@ -70,6 +70,7 @@ defmodule PantryWeb.RecipeLive.Form do
+       <.form for={@form} id="recipe-form" phx-submit="save">
+         <.input field={@form[:title]} type="text" label="Title" />
+         <.input field={@form[:description]} type="textarea" label="Description" />
++        <.input field={@form[:cuisine]} type="text" label="Cuisine" />
+         <.input field={@form[:servings]} type="number" label="Servings" />
+         <.input field={@form[:prep_minutes]} type="number" label="Prep minutes" />
+         <.button>Save recipe</.button>
+diff --git a/lib/pantry_web/live/recipe_live/show.ex b/lib/pantry_web/live/recipe_live/show.ex
+index 8ad069d..43e96df 100644
+--- a/lib/pantry_web/live/recipe_live/show.ex
++++ b/lib/pantry_web/live/recipe_live/show.ex
+@@ -25,6 +25,7 @@ defmodule PantryWeb.RecipeLive.Show do
+       </.header>
+       <p id="recipe-description">{@recipe.description}</p>
+       <p id="recipe-servings">{@recipe.servings} servings</p>
++      <p id="recipe-cuisine">{@recipe.cuisine}</p>
+       <ul id="ingredients">
+         <li :for={ingredient <- @recipe.ingredients}>{ingredient.amount} {ingredient.name}</li>
+       </ul>
+diff --git a/priv/repo/migrations/20260115000000_add_cuisine_to_recipes.exs b/priv/repo/migrations/20260115000000_add_cuisine_to_recipes.exs
+new file mode 100644
+index 0000000..09f7daa
+--- /dev/null
++++ b/priv/repo/migrations/20260115000000_add_cuisine_to_recipes.exs
+@@ -0,0 +1,9 @@
++defmodule Pantry.Repo.Migrations.AddCuisineToRecipes do
++  use Ecto.Migration
++
++  def change do
++    alter table(:recipes) do
++      add :cuisine, :string
++    end
++  end
++end
+diff --git a/test/pantry/recipes_test.exs b/test/pantry/recipes_test.exs
+index f9cdc75..7f10aa9 100644
+--- a/test/pantry/recipes_test.exs
++++ b/test/pantry/recipes_test.exs
+@@ -11,7 +11,12 @@ defmodule Pantry.RecipesTest do
+ 
+   test "creates, lists, updates, and deletes a recipe", %{scope: scope} do
+     assert {:ok, recipe} =
+-             Recipes.create_recipe(scope, %{title: "Chili", servings: 6, description: "Spicy"})
++             Recipes.create_recipe(scope, %{
++               title: "Chili",
++               servings: 6,
++               description: "Spicy",
++               cuisine: "Tex-Mex"
++             })
+ 
+     assert Recipes.list_recipes(scope) |> Enum.map(& &1.id) == [recipe.id]
+ 
+@@ -26,7 +31,9 @@ defmodule Pantry.RecipesTest do
+   end
+ 
+   test "adds an ingredient", %{scope: scope} do
+-    {:ok, recipe} = Recipes.create_recipe(scope, %{title: "Chili", servings: 4})
++    {:ok, recipe} =
++      Recipes.create_recipe(scope, %{title: "Chili", servings: 4, cuisine: "Tex-Mex"})
++
+     assert {:ok, ingredient} = Recipes.add_ingredient(recipe, %{name: "Beans", amount: "2 cans"})
+     loaded = Recipes.get_recipe!(recipe.id)
+     assert Enum.map(loaded.ingredients, & &1.id) == [ingredient.id]
+@@ -34,8 +41,15 @@ defmodule Pantry.RecipesTest do
+ 
+   test "does not list another user's recipes", %{scope: scope} do
+     other = Pantry.AccountsFixtures.user_fixture()
+-    {:ok, _} = Recipes.create_recipe(Scope.for_user(other), %{title: "Secret", servings: 1})
+-    {:ok, mine} = Recipes.create_recipe(scope, %{title: "Mine", servings: 1})
++
++    {:ok, _} =
++      Recipes.create_recipe(Scope.for_user(other), %{
++        title: "Secret",
++        servings: 1,
++        cuisine: "Secret"
++      })
++
++    {:ok, mine} = Recipes.create_recipe(scope, %{title: "Mine", servings: 1, cuisine: "Home"})
+     assert Enum.map(Recipes.list_recipes(scope), & &1.id) == [mine.id]
+   end
+ end
+diff --git a/test/pantry_web/live/recipe_live_test.exs b/test/pantry_web/live/recipe_live_test.exs
+index f8596b2..368cf1a 100644
+--- a/test/pantry_web/live/recipe_live_test.exs
++++ b/test/pantry_web/live/recipe_live_test.exs
+@@ -19,7 +19,13 @@ defmodule PantryWeb.RecipeLiveTest do
+ 
+     view
+     |> form("#recipe-form",
+-      recipe: %{title: "Pancakes", description: "A stack", servings: 2, prep_minutes: 15}
++      recipe: %{
++        title: "Pancakes",
++        description: "A stack",
++        servings: 2,
++        prep_minutes: 15,
++        cuisine: "American"
++      }
+     )
+     |> render_submit()
+ 
+diff --git a/test/support/fixtures/recipes_fixtures.ex b/test/support/fixtures/recipes_fixtures.ex
+index ad439e6..02f2685 100644
+--- a/test/support/fixtures/recipes_fixtures.ex
++++ b/test/support/fixtures/recipes_fixtures.ex
+@@ -12,6 +12,7 @@ defmodule Pantry.RecipesFixtures do
+         title: "Tomato soup",
+         description: "A weeknight pot of soup",
+         servings: 4,
++        cuisine: "Home",
+         prep_minutes: 20
+       })
+ 

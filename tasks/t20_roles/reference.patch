@@ -1,0 +1,45 @@
+diff --git a/lib/pantry_web/router.ex b/lib/pantry_web/router.ex
+index 2046cf6..7dc4971 100644
+--- a/lib/pantry_web/router.ex
++++ b/lib/pantry_web/router.ex
+@@ -37,6 +37,13 @@ defmodule PantryWeb.Router do
+       live "/recipes/:id", RecipeLive.Show, :show
+       live "/recipes/:id/edit", RecipeLive.Form, :edit
+       live "/recipes/:id/studio", RecipeLive.Studio, :show
++    end
++  end
++
++  scope "/", PantryWeb do
++    pipe_through :browser
++
++    live_session :admin, on_mount: [{PantryWeb.UserAuth, :require_admin}] do
+       live "/admin/recipes", AdminLive.Recipes, :index
+     end
+   end
+diff --git a/lib/pantry_web/user_auth.ex b/lib/pantry_web/user_auth.ex
+index cd7386a..0d538b4 100644
+--- a/lib/pantry_web/user_auth.ex
++++ b/lib/pantry_web/user_auth.ex
+@@ -36,6 +36,22 @@ defmodule PantryWeb.UserAuth do
+     {:cont, mount_scope(socket, session)}
+   end
+ 
++  def on_mount(:require_admin, _params, session, socket) do
++    socket = mount_scope(socket, session)
++    user = socket.assigns.current_scope && socket.assigns.current_scope.user
++
++    if user && user.role == "admin" do
++      {:cont, socket}
++    else
++      socket =
++        socket
++        |> put_flash(:error, "Admins only")
++        |> redirect(to: ~p"/recipes")
++
++      {:halt, socket}
++    end
++  end
++
+   def on_mount(:require_authenticated, _params, session, socket) do
+     socket = mount_scope(socket, session)
+ 

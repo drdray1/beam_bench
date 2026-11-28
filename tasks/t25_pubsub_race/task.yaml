@@ -1,0 +1,10 @@
+id: t25_pubsub_race
+title: Broadcast chat messages before send_message returns
+fixture: rooms
+tier: 4
+tags: [pubsub]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms/chat.ex
+reference_patch: reference.patch
+start_patch: start.patch

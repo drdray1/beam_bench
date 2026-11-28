@@ -1,0 +1,38 @@
+diff --git a/lib/ledger_web/live/research_live.ex b/lib/ledger_web/live/research_live.ex
+index f635798..f97b09d 100644
+--- a/lib/ledger_web/live/research_live.ex
++++ b/lib/ledger_web/live/research_live.ex
+@@ -14,26 +14,20 @@ defmodule LedgerWeb.ResearchLive do
+ 
+   @impl true
+   def handle_event("run", _params, socket) do
+-    parent = self()
+     tokens = @tokens
+ 
+-    Task.start(fn ->
+-      Enum.each(tokens, fn token ->
+-        send(parent, {:token, token})
+-      end)
+-
+-      send(parent, :tokens_done)
+-    end)
+-
+-    {:noreply, assign(socket, brief: "", running: true)}
++    {:noreply,
++     socket
++     |> assign(brief: "", running: true)
++     |> start_async(:brief, fn -> Enum.join(tokens, " ") <> " " end)}
+   end
+ 
+   @impl true
+-  def handle_info({:token, token}, socket) do
+-    {:noreply, update(socket, :brief, &(&1 <> token <> " "))}
++  def handle_async(:brief, {:ok, text}, socket) do
++    {:noreply, assign(socket, brief: text, running: false)}
+   end
+ 
+-  def handle_info(:tokens_done, socket) do
++  def handle_async(:brief, {:exit, _reason}, socket) do
+     {:noreply, assign(socket, :running, false)}
+   end
+ 

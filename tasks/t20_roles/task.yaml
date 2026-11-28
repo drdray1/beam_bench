@@ -1,0 +1,10 @@
+id: t20_roles
+title: Require an admin role for moderation
+fixture: pantry
+tier: 3
+tags: [auth, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/user_auth.ex
+  - lib/pantry_web/router.ex
+reference_patch: reference.patch

@@ -1,0 +1,10 @@
+id: t10_pubsub
+title: Broadcast new chat messages
+fixture: rooms
+tier: 2
+tags: [pubsub, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms/chat.ex
+  - lib/rooms_web/live/room_live/show.ex
+reference_patch: reference.patch

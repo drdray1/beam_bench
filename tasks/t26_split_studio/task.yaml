@@ -1,0 +1,9 @@
+id: t26_split_studio
+title: Split the recipe studio LiveView
+fixture: pantry
+tier: 4
+tags: [liveview, components]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/live/recipe_live
+reference_patch: reference.patch

@@ -1,0 +1,15 @@
+id: t01_add_cuisine
+title: Add a cuisine field to recipes
+fixture: pantry
+tier: 1
+tags: [schema, migration, form]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/recipes/recipe.ex
+  - lib/pantry_web/live/recipe_live/form.ex
+  - lib/pantry_web/live/recipe_live/show.ex
+  - priv/repo/migrations
+  - test/support/fixtures/recipes_fixtures.ex
+  - test/pantry/recipes_test.exs
+  - test/pantry_web/live/recipe_live_test.exs
+reference_patch: reference.patch

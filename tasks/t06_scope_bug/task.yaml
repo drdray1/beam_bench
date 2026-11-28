@@ -1,0 +1,10 @@
+id: t06_scope_bug
+title: Fix current_scope versus current_user
+fixture: pantry
+tier: 1
+tags: [auth, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/live/recipe_live/index.ex
+reference_patch: reference.patch
+start_patch: start.patch

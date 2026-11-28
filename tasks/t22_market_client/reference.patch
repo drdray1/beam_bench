@@ -1,0 +1,34 @@
+diff --git a/lib/ledger/market/http_client.ex b/lib/ledger/market/http_client.ex
+new file mode 100644
+index 0000000..4715cad
+--- /dev/null
++++ b/lib/ledger/market/http_client.ex
+@@ -0,0 +1,28 @@
++defmodule Ledger.Market.HTTPClient do
++  @moduledoc """
++  Req client for quote HTTP. Tests stub it with `Req.Test`.
++  """
++
++  @behaviour Ledger.Market
++
++  @impl true
++  def quotes(symbols) when is_list(symbols) do
++    response =
++      Req.get!(client(), url: "/quotes", params: [symbols: Enum.join(symbols, ",")])
++
++    quotes =
++      Enum.map(response.body["quotes"], fn quote ->
++        %{symbol: quote["symbol"], price: quote["price"]}
++      end)
++
++    {:ok, quotes}
++  end
++
++  defp client do
++    Req.new(base_url: base_url(), plug: {Req.Test, __MODULE__})
++  end
++
++  defp base_url do
++    Application.get_env(:ledger, :market_url, "https://market.test")
++  end
++end

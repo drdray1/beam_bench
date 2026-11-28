@@ -1,0 +1,58 @@
+diff --git a/lib/rooms/chat.ex b/lib/rooms/chat.ex
+index 275e568..f6e61cc 100644
+--- a/lib/rooms/chat.ex
++++ b/lib/rooms/chat.ex
+@@ -57,8 +57,19 @@ defmodule Rooms.Chat do
+     |> Message.changeset(attrs)
+     |> Repo.insert()
+     |> case do
+-      {:ok, message} -> {:ok, Repo.preload(message, :user)}
+-      other -> other
++      {:ok, message} ->
++        message = Repo.preload(message, :user)
++
++        Phoenix.PubSub.broadcast(
++          Rooms.PubSub,
++          topic(room),
++          {:new_message, message}
++        )
++
++        {:ok, message}
++
++      other ->
++        other
+     end
+   end
+ 
+diff --git a/lib/rooms_web/live/room_live/show.ex b/lib/rooms_web/live/room_live/show.ex
+index bad8656..e256295 100644
+--- a/lib/rooms_web/live/room_live/show.ex
++++ b/lib/rooms_web/live/room_live/show.ex
+@@ -11,6 +11,8 @@ defmodule RoomsWeb.RoomLive.Show do
+   def mount(%{"id" => id}, _session, socket) do
+     room = Chat.get_room!(id)
+ 
++    if connected?(socket), do: Phoenix.PubSub.subscribe(Rooms.PubSub, Chat.topic(room))
++
+     {:ok,
+      socket
+      |> assign(:room, room)
+@@ -18,6 +20,18 @@ defmodule RoomsWeb.RoomLive.Show do
+      |> assign(:form, to_form(%{"body" => ""}, as: :message))}
+   end
+ 
++  @impl true
++  def handle_info({:new_message, message}, socket) do
++    messages =
++      if Enum.any?(socket.assigns.messages, &(&1.id == message.id)) do
++        socket.assigns.messages
++      else
++        socket.assigns.messages ++ [message]
++      end
++
++    {:noreply, assign(socket, :messages, messages)}
++  end
++
+   @impl true
+   def handle_event("send", %{"message" => params}, socket) do
+     case Chat.send_message(socket.assigns.current_scope, socket.assigns.room, params) do

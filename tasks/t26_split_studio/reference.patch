@@ -1,0 +1,707 @@
+diff --git a/lib/pantry_web/live/recipe_live/studio.ex b/lib/pantry_web/live/recipe_live/studio.ex
+index e587915..4a09ce9 100644
+--- a/lib/pantry_web/live/recipe_live/studio.ex
++++ b/lib/pantry_web/live/recipe_live/studio.ex
+@@ -387,335 +387,8 @@ defmodule PantryWeb.RecipeLive.Studio do
+     end
+   end
+ 
+-  defp scaled_amount(amount, scale) when scale in [1, 1.0], do: amount || ""
+-
+-  defp scaled_amount(amount, scale) do
+-    case Float.parse(to_string(amount || "")) do
+-      {value, rest} ->
+-        scaled = value * scale
+-        :erlang.float_to_binary(scaled, decimals: 2) <> rest
+-
+-      :error ->
+-        amount || ""
+-    end
+-  end
+-
+-  defp kitchen_math(ingredients) do
+-    count = length(ingredients)
+-
+-    label =
+-      cond do
+-        count == 0 -> "Nothing chopped yet"
+-        count < 4 -> "Short list"
+-        count < 8 -> "A full mise en place"
+-        true -> "This is a project"
+-      end
+-
+-    %{count: count, estimate: count * 75, label: label}
+-  end
+-
+-  defp done_count(checks), do: Enum.count(checks, & &1.done)
+-
+   @impl true
+   def render(assigns) do
+-    assigns = assign(assigns, :math, kitchen_math(assigns.recipe.ingredients))
+-
+-    ~H"""
+-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+-      <div id="studio" class="space-y-8">
+-        <.header>
+-          Studio · {@recipe.title}
+-          <:subtitle>{@recipe.visibility} · {@recipe.servings} servings</:subtitle>
+-          <:actions>
+-            <.link navigate={~p"/recipes/#{@recipe.id}"} class="btn btn-sm">Back</.link>
+-          </:actions>
+-        </.header>
+-
+-        <p :if={@notice} id="studio-notice" class="text-sm text-success">{@notice}</p>
+-
+-        <section id="studio-meta" class="space-y-3">
+-          <h2 class="font-semibold">Details</h2>
+-          <.form for={@meta_form} id="meta-form" phx-change="validate_meta" phx-submit="save_meta">
+-            <.input field={@meta_form[:title]} type="text" label="Title" />
+-            <.input field={@meta_form[:description]} type="textarea" label="Description" />
+-            <.input field={@meta_form[:servings]} type="number" label="Servings" />
+-            <.input field={@meta_form[:prep_minutes]} type="number" label="Prep minutes" />
+-            <.input field={@meta_form[:notes]} type="textarea" label="Notes" />
+-            <.button>Save details</.button>
+-          </.form>
+-          <div class="flex gap-2" id="visibility-controls">
+-            <button
+-              phx-click="set_visibility"
+-              phx-value-visibility="private"
+-              class="btn btn-sm"
+-              id="visibility-private"
+-            >
+-              Keep private
+-            </button>
+-            <button
+-              phx-click="set_visibility"
+-              phx-value-visibility="public"
+-              class="btn btn-sm"
+-              id="visibility-public"
+-            >
+-              Make public
+-            </button>
+-            <span id="visibility-value">{@recipe.visibility}</span>
+-          </div>
+-        </section>
+-
+-        <section id="studio-scale" class="space-y-2">
+-          <h2 class="font-semibold">Scale</h2>
+-          <p class="text-sm opacity-70">
+-            Multiplies numeric amounts in the list below. Stored amounts stay the same.
+-          </p>
+-          <form id="scale-form" phx-change="scale">
+-            <input
+-              type="number"
+-              name="factor"
+-              value={@scale}
+-              step="0.5"
+-              min="0.5"
+-              class="input"
+-              id="scale-factor"
+-            />
+-          </form>
+-        </section>
+-
+-        <section id="studio-ingredients" class="space-y-3">
+-          <h2 class="font-semibold">Ingredients</h2>
+-          <p id="kitchen-math" class="text-sm">
+-            {@math.label}. About {@math.estimate} calories across {@math.count} lines.
+-          </p>
+-          <ul id="ingredient-list" class="space-y-2">
+-            <li
+-              :for={ingredient <- @recipe.ingredients}
+-              id={"ingredient-#{ingredient.id}"}
+-              class="flex gap-2 items-center"
+-            >
+-              <form
+-                phx-change="update_ingredient"
+-                id={"ingredient-form-#{ingredient.id}"}
+-                class="flex gap-2 flex-1"
+-              >
+-                <input type="hidden" name="_id" value={ingredient.id} />
+-                <input
+-                  type="text"
+-                  name="amount"
+-                  value={scaled_amount(ingredient.amount, @scale)}
+-                  class="input"
+-                />
+-                <input type="text" name="name" value={ingredient.name} class="input flex-1" />
+-              </form>
+-              <button
+-                phx-click="remove_ingredient"
+-                phx-value-id={ingredient.id}
+-                class="btn btn-sm"
+-                id={"remove-ingredient-#{ingredient.id}"}
+-              >
+-                Remove
+-              </button>
+-            </li>
+-          </ul>
+-          <.form
+-            for={@ingredient_form}
+-            id="ingredient-form"
+-            phx-submit="add_ingredient"
+-            class="flex gap-2"
+-          >
+-            <.input field={@ingredient_form[:amount]} type="text" label="Amount" />
+-            <.input field={@ingredient_form[:name]} type="text" label="Name" />
+-            <.button>Add ingredient</.button>
+-          </.form>
+-        </section>
+-
+-        <section id="studio-steps" class="space-y-3">
+-          <h2 class="font-semibold">Steps</h2>
+-          <ol id="step-list" class="space-y-2 list-decimal pl-5">
+-            <li :for={{step, index} <- Enum.with_index(@steps)} id={"step-#{index}"}>
+-              <form phx-change="update_step" id={"step-form-#{index}"} class="flex gap-2">
+-                <input type="hidden" name="index" value={index} />
+-                <input type="text" name="body" value={step.body} class="input flex-1" />
+-              </form>
+-              <div class="flex gap-2 mt-1">
+-                <button
+-                  phx-click="move_step"
+-                  phx-value-index={index}
+-                  phx-value-direction="up"
+-                  class="btn btn-xs"
+-                >Up</button>
+-                <button
+-                  phx-click="move_step"
+-                  phx-value-index={index}
+-                  phx-value-direction="down"
+-                  class="btn btn-xs"
+-                >Down</button>
+-                <button
+-                  phx-click="remove_step"
+-                  phx-value-index={index}
+-                  class="btn btn-xs"
+-                  id={"remove-step-#{index}"}
+-                >
+-                  Remove
+-                </button>
+-              </div>
+-            </li>
+-          </ol>
+-          <form id="step-form" phx-submit="add_step" class="flex gap-2">
+-            <input
+-              type="text"
+-              name="body"
+-              value={@step_draft}
+-              class="input flex-1"
+-              placeholder="Next step"
+-              id="step-body"
+-            />
+-            <button class="btn">Add step</button>
+-          </form>
+-        </section>
+-
+-        <section id="studio-checks" class="space-y-3">
+-          <h2 class="font-semibold">Mise en place</h2>
+-          <p id="check-progress" class="text-sm">{done_count(@checks)} / {length(@checks)} done</p>
+-          <ul id="check-list" class="space-y-1">
+-            <li
+-              :for={{check, index} <- Enum.with_index(@checks)}
+-              id={"check-#{index}"}
+-              class="flex gap-2 items-center"
+-            >
+-              <button
+-                phx-click="toggle_check"
+-                phx-value-index={index}
+-                id={"toggle-check-#{index}"}
+-                class="btn btn-xs"
+-              >
+-                {if check.done, do: "Done", else: "Todo"}
+-              </button>
+-              <span class={check.done && "line-through"}>{check.label}</span>
+-              <button phx-click="remove_check" phx-value-index={index} class="btn btn-xs">Remove</button>
+-            </li>
+-          </ul>
+-          <form id="check-form" phx-submit="add_check" class="flex gap-2">
+-            <input
+-              type="text"
+-              name="label"
+-              value={@check_draft}
+-              class="input flex-1"
+-              placeholder="Chop onions"
+-              id="check-label"
+-            />
+-            <button class="btn">Add task</button>
+-          </form>
+-        </section>
+-
+-        <section id="studio-equipment" class="space-y-3">
+-          <h2 class="font-semibold">Equipment</h2>
+-          <p class="text-sm opacity-70">
+-            Pans, boards, and tools you want on the counter before you start.
+-          </p>
+-          <ul id="equipment-list" class="space-y-1">
+-            <li :for={{item, index} <- Enum.with_index(@equipment)} id={"equipment-#{index}"}>
+-              {item}
+-              <button
+-                phx-click="remove_equipment"
+-                phx-value-index={index}
+-                class="btn btn-xs"
+-                id={"remove-equipment-#{index}"}
+-              >
+-                Remove
+-              </button>
+-            </li>
+-          </ul>
+-          <form id="equipment-form" phx-submit="add_equipment" class="flex gap-2">
+-            <input
+-              type="text"
+-              name="name"
+-              value={@equipment_draft}
+-              class="input flex-1"
+-              id="equipment-name"
+-              placeholder="Dutch oven"
+-            />
+-            <button class="btn">Add equipment</button>
+-          </form>
+-        </section>
+-
+-        <section id="studio-pairings" class="space-y-3">
+-          <h2 class="font-semibold">Pairings</h2>
+-          <p class="text-sm opacity-70">What to serve alongside this recipe.</p>
+-          <ul id="pairing-list" class="space-y-1">
+-            <li :for={{item, index} <- Enum.with_index(@pairings)} id={"pairing-#{index}"}>
+-              {item}
+-              <button
+-                phx-click="remove_pairing"
+-                phx-value-index={index}
+-                class="btn btn-xs"
+-                id={"remove-pairing-#{index}"}
+-              >
+-                Remove
+-              </button>
+-            </li>
+-          </ul>
+-          <form id="pairing-form" phx-submit="add_pairing" class="flex gap-2">
+-            <input
+-              type="text"
+-              name="name"
+-              value={@pairing_draft}
+-              class="input flex-1"
+-              id="pairing-name"
+-              placeholder="Crusty bread"
+-            />
+-            <button class="btn">Add pairing</button>
+-          </form>
+-        </section>
+-
+-        <section id="studio-timer" class="space-y-3">
+-          <h2 class="font-semibold">Timer</h2>
+-          <p id="timer-remaining" class="text-2xl tabular-nums">{@timer_remaining}s</p>
+-          <div class="flex gap-2">
+-            <button
+-              :for={seconds <- @timer_presets}
+-              phx-click="timer_preset"
+-              phx-value-seconds={seconds}
+-              class="btn btn-sm"
+-              id={"timer-preset-#{seconds}"}
+-            >
+-              {seconds}s
+-            </button>
+-          </div>
+-          <div class="flex gap-2">
+-            <button phx-click="timer_start" id="timer-start" class="btn btn-primary btn-sm">Start</button>
+-            <button phx-click="timer_stop" id="timer-stop" class="btn btn-sm">Stop</button>
+-          </div>
+-        </section>
+-
+-        <section id="studio-comments" class="space-y-3">
+-          <h2 class="font-semibold">Comments</h2>
+-          <ul id="comment-list" class="space-y-2">
+-            <li :for={comment <- @recipe.comments} id={"comment-#{comment.id}"}>
+-              <span>{comment.body}</span>
+-              <button
+-                phx-click="delete_comment"
+-                phx-value-id={comment.id}
+-                class="btn btn-xs"
+-                id={"delete-comment-#{comment.id}"}
+-              >
+-                Delete
+-              </button>
+-            </li>
+-          </ul>
+-          <form id="comment-form" phx-submit="add_comment" class="flex gap-2">
+-            <input
+-              type="text"
+-              name="body"
+-              value={@comment_draft}
+-              class="input flex-1"
+-              id="comment-body"
+-            />
+-            <button class="btn">Add comment</button>
+-          </form>
+-        </section>
+-      </div>
+-    </Layouts.app>
+-    """
++    PantryWeb.RecipeLive.StudioView.render(assigns)
+   end
+ end
+diff --git a/lib/pantry_web/live/recipe_live/studio_view.ex b/lib/pantry_web/live/recipe_live/studio_view.ex
+new file mode 100644
+index 0000000..5556c7e
+--- /dev/null
++++ b/lib/pantry_web/live/recipe_live/studio_view.ex
+@@ -0,0 +1,338 @@
++defmodule PantryWeb.RecipeLive.StudioView do
++  @moduledoc """
++  Presentational pieces for the recipe studio.
++  """
++
++  use PantryWeb, :html
++
++  defp scaled_amount(amount, scale) when scale in [1, 1.0], do: amount || ""
++
++  defp scaled_amount(amount, scale) do
++    case Float.parse(to_string(amount || "")) do
++      {value, rest} ->
++        scaled = value * scale
++        :erlang.float_to_binary(scaled, decimals: 2) <> rest
++
++      :error ->
++        amount || ""
++    end
++  end
++
++  defp kitchen_math(ingredients) do
++    count = length(ingredients)
++
++    label =
++      cond do
++        count == 0 -> "Nothing chopped yet"
++        count < 4 -> "Short list"
++        count < 8 -> "A full mise en place"
++        true -> "This is a project"
++      end
++
++    %{count: count, estimate: count * 75, label: label}
++  end
++
++  defp done_count(checks), do: Enum.count(checks, & &1.done)
++
++  def render(assigns) do
++    assigns = assign(assigns, :math, kitchen_math(assigns.recipe.ingredients))
++
++    ~H"""
++    <Layouts.app flash={@flash} current_scope={@current_scope}>
++      <div id="studio" class="space-y-8">
++        <.header>
++          Studio · {@recipe.title}
++          <:subtitle>{@recipe.visibility} · {@recipe.servings} servings</:subtitle>
++          <:actions>
++            <.link navigate={~p"/recipes/#{@recipe.id}"} class="btn btn-sm">Back</.link>
++          </:actions>
++        </.header>
++
++        <p :if={@notice} id="studio-notice" class="text-sm text-success">{@notice}</p>
++
++        <section id="studio-meta" class="space-y-3">
++          <h2 class="font-semibold">Details</h2>
++          <.form for={@meta_form} id="meta-form" phx-change="validate_meta" phx-submit="save_meta">
++            <.input field={@meta_form[:title]} type="text" label="Title" />
++            <.input field={@meta_form[:description]} type="textarea" label="Description" />
++            <.input field={@meta_form[:servings]} type="number" label="Servings" />
++            <.input field={@meta_form[:prep_minutes]} type="number" label="Prep minutes" />
++            <.input field={@meta_form[:notes]} type="textarea" label="Notes" />
++            <.button>Save details</.button>
++          </.form>
++          <div class="flex gap-2" id="visibility-controls">
++            <button
++              phx-click="set_visibility"
++              phx-value-visibility="private"
++              class="btn btn-sm"
++              id="visibility-private"
++            >
++              Keep private
++            </button>
++            <button
++              phx-click="set_visibility"
++              phx-value-visibility="public"
++              class="btn btn-sm"
++              id="visibility-public"
++            >
++              Make public
++            </button>
++            <span id="visibility-value">{@recipe.visibility}</span>
++          </div>
++        </section>
++
++        <section id="studio-scale" class="space-y-2">
++          <h2 class="font-semibold">Scale</h2>
++          <p class="text-sm opacity-70">
++            Multiplies numeric amounts in the list below. Stored amounts stay the same.
++          </p>
++          <form id="scale-form" phx-change="scale">
++            <input
++              type="number"
++              name="factor"
++              value={@scale}
++              step="0.5"
++              min="0.5"
++              class="input"
++              id="scale-factor"
++            />
++          </form>
++        </section>
++
++        <section id="studio-ingredients" class="space-y-3">
++          <h2 class="font-semibold">Ingredients</h2>
++          <p id="kitchen-math" class="text-sm">
++            {@math.label}. About {@math.estimate} calories across {@math.count} lines.
++          </p>
++          <ul id="ingredient-list" class="space-y-2">
++            <li
++              :for={ingredient <- @recipe.ingredients}
++              id={"ingredient-#{ingredient.id}"}
++              class="flex gap-2 items-center"
++            >
++              <form
++                phx-change="update_ingredient"
++                id={"ingredient-form-#{ingredient.id}"}
++                class="flex gap-2 flex-1"
++              >
++                <input type="hidden" name="_id" value={ingredient.id} />
++                <input
++                  type="text"
++                  name="amount"
++                  value={scaled_amount(ingredient.amount, @scale)}
++                  class="input"
++                />
++                <input type="text" name="name" value={ingredient.name} class="input flex-1" />
++              </form>
++              <button
++                phx-click="remove_ingredient"
++                phx-value-id={ingredient.id}
++                class="btn btn-sm"
++                id={"remove-ingredient-#{ingredient.id}"}
++              >
++                Remove
++              </button>
++            </li>
++          </ul>
++          <.form
++            for={@ingredient_form}
++            id="ingredient-form"
++            phx-submit="add_ingredient"
++            class="flex gap-2"
++          >
++            <.input field={@ingredient_form[:amount]} type="text" label="Amount" />
++            <.input field={@ingredient_form[:name]} type="text" label="Name" />
++            <.button>Add ingredient</.button>
++          </.form>
++        </section>
++
++        <section id="studio-steps" class="space-y-3">
++          <h2 class="font-semibold">Steps</h2>
++          <ol id="step-list" class="space-y-2 list-decimal pl-5">
++            <li :for={{step, index} <- Enum.with_index(@steps)} id={"step-#{index}"}>
++              <form phx-change="update_step" id={"step-form-#{index}"} class="flex gap-2">
++                <input type="hidden" name="index" value={index} />
++                <input type="text" name="body" value={step.body} class="input flex-1" />
++              </form>
++              <div class="flex gap-2 mt-1">
++                <button
++                  phx-click="move_step"
++                  phx-value-index={index}
++                  phx-value-direction="up"
++                  class="btn btn-xs"
++                >Up</button>
++                <button
++                  phx-click="move_step"
++                  phx-value-index={index}
++                  phx-value-direction="down"
++                  class="btn btn-xs"
++                >Down</button>
++                <button
++                  phx-click="remove_step"
++                  phx-value-index={index}
++                  class="btn btn-xs"
++                  id={"remove-step-#{index}"}
++                >
++                  Remove
++                </button>
++              </div>
++            </li>
++          </ol>
++          <form id="step-form" phx-submit="add_step" class="flex gap-2">
++            <input
++              type="text"
++              name="body"
++              value={@step_draft}
++              class="input flex-1"
++              placeholder="Next step"
++              id="step-body"
++            />
++            <button class="btn">Add step</button>
++          </form>
++        </section>
++
++        <section id="studio-checks" class="space-y-3">
++          <h2 class="font-semibold">Mise en place</h2>
++          <p id="check-progress" class="text-sm">{done_count(@checks)} / {length(@checks)} done</p>
++          <ul id="check-list" class="space-y-1">
++            <li
++              :for={{check, index} <- Enum.with_index(@checks)}
++              id={"check-#{index}"}
++              class="flex gap-2 items-center"
++            >
++              <button
++                phx-click="toggle_check"
++                phx-value-index={index}
++                id={"toggle-check-#{index}"}
++                class="btn btn-xs"
++              >
++                {if check.done, do: "Done", else: "Todo"}
++              </button>
++              <span class={check.done && "line-through"}>{check.label}</span>
++              <button phx-click="remove_check" phx-value-index={index} class="btn btn-xs">Remove</button>
++            </li>
++          </ul>
++          <form id="check-form" phx-submit="add_check" class="flex gap-2">
++            <input
++              type="text"
++              name="label"
++              value={@check_draft}
++              class="input flex-1"
++              placeholder="Chop onions"
++              id="check-label"
++            />
++            <button class="btn">Add task</button>
++          </form>
++        </section>
++
++        <section id="studio-equipment" class="space-y-3">
++          <h2 class="font-semibold">Equipment</h2>
++          <p class="text-sm opacity-70">
++            Pans, boards, and tools you want on the counter before you start.
++          </p>
++          <ul id="equipment-list" class="space-y-1">
++            <li :for={{item, index} <- Enum.with_index(@equipment)} id={"equipment-#{index}"}>
++              {item}
++              <button
++                phx-click="remove_equipment"
++                phx-value-index={index}
++                class="btn btn-xs"
++                id={"remove-equipment-#{index}"}
++              >
++                Remove
++              </button>
++            </li>
++          </ul>
++          <form id="equipment-form" phx-submit="add_equipment" class="flex gap-2">
++            <input
++              type="text"
++              name="name"
++              value={@equipment_draft}
++              class="input flex-1"
++              id="equipment-name"
++              placeholder="Dutch oven"
++            />
++            <button class="btn">Add equipment</button>
++          </form>
++        </section>
++
++        <section id="studio-pairings" class="space-y-3">
++          <h2 class="font-semibold">Pairings</h2>
++          <p class="text-sm opacity-70">What to serve alongside this recipe.</p>
++          <ul id="pairing-list" class="space-y-1">
++            <li :for={{item, index} <- Enum.with_index(@pairings)} id={"pairing-#{index}"}>
++              {item}
++              <button
++                phx-click="remove_pairing"
++                phx-value-index={index}
++                class="btn btn-xs"
++                id={"remove-pairing-#{index}"}
++              >
++                Remove
++              </button>
++            </li>
++          </ul>
++          <form id="pairing-form" phx-submit="add_pairing" class="flex gap-2">
++            <input
++              type="text"
++              name="name"
++              value={@pairing_draft}
++              class="input flex-1"
++              id="pairing-name"
++              placeholder="Crusty bread"
++            />
++            <button class="btn">Add pairing</button>
++          </form>
++        </section>
++
++        <section id="studio-timer" class="space-y-3">
++          <h2 class="font-semibold">Timer</h2>
++          <p id="timer-remaining" class="text-2xl tabular-nums">{@timer_remaining}s</p>
++          <div class="flex gap-2">
++            <button
++              :for={seconds <- @timer_presets}
++              phx-click="timer_preset"
++              phx-value-seconds={seconds}
++              class="btn btn-sm"
++              id={"timer-preset-#{seconds}"}
++            >
++              {seconds}s
++            </button>
++          </div>
++          <div class="flex gap-2">
++            <button phx-click="timer_start" id="timer-start" class="btn btn-primary btn-sm">Start</button>
++            <button phx-click="timer_stop" id="timer-stop" class="btn btn-sm">Stop</button>
++          </div>
++        </section>
++
++        <section id="studio-comments" class="space-y-3">
++          <h2 class="font-semibold">Comments</h2>
++          <ul id="comment-list" class="space-y-2">
++            <li :for={comment <- @recipe.comments} id={"comment-#{comment.id}"}>
++              <span>{comment.body}</span>
++              <button
++                phx-click="delete_comment"
++                phx-value-id={comment.id}
++                class="btn btn-xs"
++                id={"delete-comment-#{comment.id}"}
++              >
++                Delete
++              </button>
++            </li>
++          </ul>
++          <form id="comment-form" phx-submit="add_comment" class="flex gap-2">
++            <input
++              type="text"
++              name="body"
++              value={@comment_draft}
++              class="input flex-1"
++              id="comment-body"
++            />
++            <button class="btn">Add comment</button>
++          </form>
++        </section>
++      </div>
++    </Layouts.app>
++    """
++  end
++end
+diff --git a/lib/pantry_web/live/recipe_live/timer_component.ex b/lib/pantry_web/live/recipe_live/timer_component.ex
+new file mode 100644
+index 0000000..e39c230
+--- /dev/null
++++ b/lib/pantry_web/live/recipe_live/timer_component.ex
+@@ -0,0 +1,16 @@
++defmodule PantryWeb.RecipeLive.TimerComponent do
++  @moduledoc """
++  Studio timer as a LiveComponent.
++  """
++
++  use PantryWeb, :live_component
++
++  @impl true
++  def render(assigns) do
++    ~H"""
++    <section id="studio-timer-component">
++      <p>{@remaining}s</p>
++    </section>
++    """
++  end
++end

@@ -1,0 +1,45 @@
+diff --git a/lib/ledger/watchlist.ex b/lib/ledger/watchlist.ex
+index 536066a..68e565a 100644
+--- a/lib/ledger/watchlist.ex
++++ b/lib/ledger/watchlist.ex
+@@ -64,6 +64,40 @@ defmodule Ledger.Watchlist do
+     end
+   end
+ 
++  @doc """
++  Imports `symbol,notes` CSV rows in one transaction.
++  A bad row rolls the import back and returns `%{row: n, errors: errors}`.
++  """
++  def import_csv(%Scope{} = scope, csv) when is_binary(csv) do
++    rows =
++      csv
++      |> String.split("\n", trim: true)
++      |> Enum.drop(1)
++
++    Repo.transaction(fn ->
++      rows
++      |> Enum.with_index(2)
++      |> Enum.map(fn {line, number} ->
++        case String.split(line, ",", parts: 2) do
++          [symbol, notes] ->
++            case add_item(scope, %{symbol: String.trim(symbol), notes: String.trim(notes)}) do
++              {:ok, item} ->
++                item
++
++              {:error, changeset} ->
++                Repo.rollback(%{
++                  row: number,
++                  errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _opts} -> msg end)
++                })
++            end
++
++          _ ->
++            Repo.rollback(%{row: number, errors: %{symbol: ["is missing"]}})
++        end
++      end)
++    end)
++  end
++
+   defp next_position(user_id) do
+     last =
+       Repo.one(from i in Item, where: i.user_id == ^user_id, select: max(i.position)) || 0

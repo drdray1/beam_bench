@@ -1,0 +1,6 @@
+hidden:
+  required: false
+coverage:
+  minimum: 85
+  modules:
+    - Pantry.Recipes

@@ -1,0 +1,53 @@
+diff --git a/lib/pantry/recipes/recipe.ex b/lib/pantry/recipes/recipe.ex
+index c1f11d3..ecbe02f 100644
+--- a/lib/pantry/recipes/recipe.ex
++++ b/lib/pantry/recipes/recipe.ex
+@@ -49,8 +49,19 @@ defmodule Pantry.Recipes.Recipe do
+     ])
+     |> validate_required([:title, :servings, :user_id])
+     |> validate_number(:servings, greater_than: 0)
++    |> validate_description_letters()
+     |> validate_number(:prep_minutes, greater_than_or_equal_to: 0)
+     |> validate_inclusion(:visibility, ~w(private public))
+     |> foreign_key_constraint(:user_id)
+   end
++
++  defp validate_description_letters(changeset) do
++    validate_change(changeset, :description, fn :description, description ->
++      if description in [nil, ""] or description =~ ~r/[[:alpha:]]/u do
++        []
++      else
++        [description: "must include a letter"]
++      end
++    end)
++  end
+ end
+diff --git a/lib/pantry_web/live/recipe_live/form.ex b/lib/pantry_web/live/recipe_live/form.ex
+index e0a47d2..9db4103 100644
+--- a/lib/pantry_web/live/recipe_live/form.ex
++++ b/lib/pantry_web/live/recipe_live/form.ex
+@@ -32,6 +32,15 @@ defmodule PantryWeb.RecipeLive.Form do
+   end
+ 
+   @impl true
++  def handle_event("validate", %{"recipe" => params}, socket) do
++    changeset =
++      socket.assigns.recipe
++      |> Recipes.change_recipe(params)
++      |> Map.put(:action, :validate)
++
++    {:noreply, assign(socket, :form, to_form(changeset))}
++  end
++
+   def handle_event("save", %{"recipe" => params}, socket) do
+     save(socket, socket.assigns.live_action, params)
+   end
+@@ -67,7 +76,7 @@ defmodule PantryWeb.RecipeLive.Form do
+     ~H"""
+     <Layouts.app flash={@flash} current_scope={@current_scope}>
+       <.header>{@page_title}</.header>
+-      <.form for={@form} id="recipe-form" phx-submit="save">
++      <.form for={@form} id="recipe-form" phx-change="validate" phx-submit="save">
+         <.input field={@form[:title]} type="text" label="Title" />
+         <.input field={@form[:description]} type="textarea" label="Description" />
+         <.input field={@form[:servings]} type="number" label="Servings" />

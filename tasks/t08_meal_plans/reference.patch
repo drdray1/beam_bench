@@ -1,0 +1,161 @@
+diff --git a/lib/pantry/meal_plans.ex b/lib/pantry/meal_plans.ex
+new file mode 100644
+index 0000000..c5676d1
+--- /dev/null
++++ b/lib/pantry/meal_plans.ex
+@@ -0,0 +1,32 @@
++defmodule Pantry.MealPlans do
++  @moduledoc """
++  CRUD for meal plans. Do not use generators.
++  """
++
++  import Ecto.Query
++  alias Pantry.Accounts.Scope
++  alias Pantry.MealPlans.MealPlan
++  alias Pantry.Repo
++
++  def list_plans(%Scope{user: user}) do
++    Repo.all(from p in MealPlan, where: p.user_id == ^user.id, order_by: p.scheduled_on)
++  end
++
++  def get_plan!(%Scope{user: user}, id) do
++    Repo.one!(from p in MealPlan, where: p.id == ^id and p.user_id == ^user.id)
++  end
++
++  def create_plan(%Scope{user: user}, attrs) do
++    %MealPlan{user_id: user.id} |> MealPlan.changeset(attrs) |> Repo.insert()
++  end
++
++  def update_plan(%MealPlan{} = plan, attrs) do
++    plan |> MealPlan.changeset(attrs) |> Repo.update()
++  end
++
++  def delete_plan(%MealPlan{} = plan), do: Repo.delete(plan)
++
++  def change_plan(%MealPlan{} = plan, attrs \\ %{}) do
++    MealPlan.changeset(plan, attrs)
++  end
++end
+diff --git a/lib/pantry/meal_plans/meal_plan.ex b/lib/pantry/meal_plans/meal_plan.ex
+new file mode 100644
+index 0000000..dfbc3e3
+--- /dev/null
++++ b/lib/pantry/meal_plans/meal_plan.ex
+@@ -0,0 +1,21 @@
++defmodule Pantry.MealPlans.MealPlan do
++  @moduledoc """
++  A meal scheduled on a calendar day.
++  """
++
++  use Ecto.Schema
++  import Ecto.Changeset
++
++  schema "meal_plans" do
++    field :name, :string
++    field :scheduled_on, :date
++    belongs_to :user, Pantry.Accounts.User
++    timestamps(type: :utc_datetime)
++  end
++
++  def changeset(plan, attrs) do
++    plan
++    |> cast(attrs, [:name, :scheduled_on, :user_id])
++    |> validate_required([:name, :scheduled_on, :user_id])
++  end
++end
+diff --git a/lib/pantry_web/live/meal_plan_live/index.ex b/lib/pantry_web/live/meal_plan_live/index.ex
+new file mode 100644
+index 0000000..fbe888c
+--- /dev/null
++++ b/lib/pantry_web/live/meal_plan_live/index.ex
+@@ -0,0 +1,58 @@
++defmodule PantryWeb.MealPlanLive.Index do
++  @moduledoc """
++  Meal plan list and form.
++  """
++
++  use PantryWeb, :live_view
++
++  alias Pantry.MealPlans
++  alias Pantry.MealPlans.MealPlan
++
++  @impl true
++  def mount(_params, _session, socket) do
++    scope = socket.assigns.current_scope
++
++    {:ok,
++     socket
++     |> assign(:plans, MealPlans.list_plans(scope))
++     |> assign(:form, to_form(MealPlans.change_plan(%MealPlan{})))}
++  end
++
++  @impl true
++  def handle_event("save", %{"meal_plan" => params}, socket) do
++    case MealPlans.create_plan(socket.assigns.current_scope, params) do
++      {:ok, _plan} ->
++        {:noreply, assign(socket, :plans, MealPlans.list_plans(socket.assigns.current_scope))}
++
++      {:error, changeset} ->
++        {:noreply, assign(socket, :form, to_form(changeset))}
++    end
++  end
++
++  def handle_event("delete", %{"id" => id}, socket) do
++    plan = MealPlans.get_plan!(socket.assigns.current_scope, id)
++    {:ok, _} = MealPlans.delete_plan(plan)
++    {:noreply, assign(socket, :plans, MealPlans.list_plans(socket.assigns.current_scope))}
++  end
++
++  @impl true
++  def render(assigns) do
++    ~H"""
++    <Layouts.app flash={@flash} current_scope={@current_scope}>
++      <.header>Meal plans</.header>
++      <.form for={@form} id="meal-plan-form" phx-submit="save">
++        <.input field={@form[:name]} type="text" label="Name" />
++        <.input field={@form[:scheduled_on]} type="date" label="Day" />
++        <.button>Add meal plan</.button>
++      </.form>
++      <ul id="meal-plans">
++        <li :for={plan <- @plans} id={"plan-#{plan.id}"}>
++          <span>{plan.name}</span>
++          <span>{plan.scheduled_on}</span>
++          <button id={"delete-plan-#{plan.id}"} phx-click="delete" phx-value-id={plan.id}>Delete</button>
++        </li>
++      </ul>
++    </Layouts.app>
++    """
++  end
++end
+diff --git a/lib/pantry_web/router.ex b/lib/pantry_web/router.ex
+index 2046cf6..fb9b894 100644
+--- a/lib/pantry_web/router.ex
++++ b/lib/pantry_web/router.ex
+@@ -38,6 +38,7 @@ defmodule PantryWeb.Router do
+       live "/recipes/:id/edit", RecipeLive.Form, :edit
+       live "/recipes/:id/studio", RecipeLive.Studio, :show
+       live "/admin/recipes", AdminLive.Recipes, :index
++      live "/meal-plans", MealPlanLive.Index, :index
+     end
+   end
+ 
+diff --git a/priv/repo/migrations/20260116000000_create_meal_plans.exs b/priv/repo/migrations/20260116000000_create_meal_plans.exs
+new file mode 100644
+index 0000000..1bacede
+--- /dev/null
++++ b/priv/repo/migrations/20260116000000_create_meal_plans.exs
+@@ -0,0 +1,14 @@
++defmodule Pantry.Repo.Migrations.CreateMealPlans do
++  use Ecto.Migration
++
++  def change do
++    create table(:meal_plans) do
++      add :name, :string, null: false
++      add :scheduled_on, :date, null: false
++      add :user_id, references(:users, on_delete: :delete_all), null: false
++      timestamps(type: :utc_datetime)
++    end
++
++    create index(:meal_plans, [:user_id])
++  end
++end

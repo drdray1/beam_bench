@@ -1,0 +1,8 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <.header>Create an account</.header>
+  <.form :let={f} for={@changeset} as={:user} action={~p"/users/register"} id="register-form">
+    <.input field={f[:email]} type="email" label="Email" />
+    <.input field={f[:password]} type="password" label="Password" />
+    <.button>Create account</.button>
+  </.form>
+</Layouts.app>

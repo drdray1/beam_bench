@@ -1,0 +1,19 @@
+diff --git a/test/pantry_web/live/recipe_index_coverage_test.exs b/test/pantry_web/live/recipe_index_coverage_test.exs
+new file mode 100644
+index 0000000..0080214
+--- /dev/null
++++ b/test/pantry_web/live/recipe_index_coverage_test.exs
+@@ -0,0 +1,13 @@
++defmodule PantryWeb.RecipeIndexCoverageTest do
++  use PantryWeb.ConnCase, async: true
++
++  setup :register_and_log_in_user
++
++  test "deleting removes the recipe", %{conn: conn, user: user} do
++    recipe = Pantry.RecipesFixtures.recipe_fixture(user, %{title: "Stew"})
++    {:ok, view, _html} = live(conn, ~p"/recipes")
++    view |> element("#delete-recipe-#{recipe.id}") |> render_click()
++    refute has_element?(view, "#recipes-#{recipe.id}")
++    refute Pantry.Repo.get(Pantry.Recipes.Recipe, recipe.id)
++  end
++end

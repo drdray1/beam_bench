@@ -1,0 +1,60 @@
+diff --git a/lib/rooms/chat.ex b/lib/rooms/chat.ex
+index 275e568..4a452d9 100644
+--- a/lib/rooms/chat.ex
++++ b/lib/rooms/chat.ex
+@@ -41,9 +41,17 @@ defmodule Rooms.Chat do
+   Messages in a room, oldest first.
+   """
+   @spec list_messages(Room.t()) :: [Message.t()]
+-  def list_messages(%Room{} = room) do
++  def list_messages(%Room{} = room, opts \\ []) do
++    limit = Keyword.get(opts, :limit, 20)
++    offset = Keyword.get(opts, :offset, 0)
++
+     Repo.all(
+-      from m in Message, where: m.room_id == ^room.id, order_by: [asc: m.id], preload: [:user]
++      from m in Message,
++        where: m.room_id == ^room.id,
++        order_by: [asc: m.id],
++        limit: ^limit,
++        offset: ^offset,
++        preload: [:user]
+     )
+   end
+ 
+diff --git a/lib/rooms_web/live/room_live/show.ex b/lib/rooms_web/live/room_live/show.ex
+index bad8656..56acbdf 100644
+--- a/lib/rooms_web/live/room_live/show.ex
++++ b/lib/rooms_web/live/room_live/show.ex
+@@ -14,11 +14,21 @@ defmodule RoomsWeb.RoomLive.Show do
+     {:ok,
+      socket
+      |> assign(:room, room)
+-     |> assign(:messages, Chat.list_messages(room))
++     |> assign(:messages, Chat.list_messages(room, limit: 20))
++     |> assign(:offset, 20)
+      |> assign(:form, to_form(%{"body" => ""}, as: :message))}
+   end
+ 
+   @impl true
++  def handle_event("load-more", _params, socket) do
++    more = Chat.list_messages(socket.assigns.room, limit: 20, offset: socket.assigns.offset)
++
++    {:noreply,
++     socket
++     |> assign(:messages, socket.assigns.messages ++ more)
++     |> assign(:offset, socket.assigns.offset + length(more))}
++  end
++
+   def handle_event("send", %{"message" => params}, socket) do
+     case Chat.send_message(socket.assigns.current_scope, socket.assigns.room, params) do
+       {:ok, message} ->
+@@ -41,7 +51,7 @@ defmodule RoomsWeb.RoomLive.Show do
+         <:subtitle>{@room.topic}</:subtitle>
+       </.header>
+ 
+-      <div id="messages" class="space-y-2">
++      <div id="messages" phx-viewport-bottom="load-more" class="space-y-2">
+         <article :for={message <- @messages} id={"message-#{message.id}"}>
+           <span class="font-medium">{message.user.email}</span>
+           <p>{message.body}</p>

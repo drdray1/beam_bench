@@ -1,0 +1,10 @@
+id: t23_infinite_scroll
+title: Infinite scroll for room messages
+fixture: rooms
+tier: 3
+tags: [streams, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms/chat.ex
+  - lib/rooms_web/live/room_live/show.ex
+reference_patch: reference.patch

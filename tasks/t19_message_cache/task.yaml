@@ -1,0 +1,9 @@
+id: t19_message_cache
+title: ETS message cache with stale reads
+fixture: rooms
+tier: 3
+tags: [otp, ets]
+timeout_seconds: 900
+allowed_paths:
+  - lib/rooms/chat/message_cache.ex
+reference_patch: reference.patch

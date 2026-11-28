@@ -1,0 +1,10 @@
+id: t21_tenant_scope
+title: Stop cross-tenant recipe reads
+fixture: pantry
+tier: 3
+tags: [auth, ecto]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/recipes.ex
+  - lib/pantry_web/live
+reference_patch: reference.patch

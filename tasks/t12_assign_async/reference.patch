@@ -1,0 +1,87 @@
+diff --git a/lib/ledger_web/live/watchlist_live.ex b/lib/ledger_web/live/watchlist_live.ex
+index d619ff4..23843f9 100644
+--- a/lib/ledger_web/live/watchlist_live.ex
++++ b/lib/ledger_web/live/watchlist_live.ex
+@@ -15,7 +15,7 @@ defmodule LedgerWeb.WatchlistLive do
+     {:ok,
+      socket
+      |> assign(:items, items)
+-     |> assign(:prices, load_prices(items))
++     |> assign_async(:prices, fn -> fetch_prices(items) end)
+      |> assign(:form, to_form(%{"symbol" => ""}, as: :item))}
+   end
+ 
+@@ -28,7 +28,7 @@ defmodule LedgerWeb.WatchlistLive do
+         {:noreply,
+          socket
+          |> assign(:items, items)
+-         |> assign(:prices, load_prices(items))
++         |> assign_async(:prices, fn -> fetch_prices(items) end)
+          |> assign(:form, to_form(%{"symbol" => ""}, as: :item))}
+ 
+       {:error, changeset} ->
+@@ -44,15 +44,15 @@ defmodule LedgerWeb.WatchlistLive do
+     {:noreply,
+      socket
+      |> assign(:items, items)
+-     |> assign(:prices, load_prices(items))}
++     |> assign_async(:prices, fn -> fetch_prices(items) end)}
+   end
+ 
+-  defp load_prices(items) do
++  defp fetch_prices(items) do
+     symbols = Enum.map(items, & &1.symbol)
+ 
+     case Market.quotes(symbols) do
+-      {:ok, quotes} -> Map.new(quotes, &{&1.symbol, &1.price})
+-      {:error, _reason} -> :error
++      {:ok, quotes} -> {:ok, %{prices: Map.new(quotes, &{&1.symbol, &1.price})}}
++      {:error, reason} -> {:error, reason}
+     end
+   end
+ 
+@@ -70,22 +70,28 @@ defmodule LedgerWeb.WatchlistLive do
+         <.button>Add symbol</.button>
+       </.form>
+ 
+-      <p :if={@prices == :error} id="quotes-error">Quotes could not be loaded.</p>
+-
+-      <ul id="positions" class="space-y-2">
+-        <li :for={item <- @items} id={"position-#{item.id}"} data-position={item.position}>
+-          <span class="font-medium">{item.symbol}</span>
+-          <span :if={is_map(@prices)} id={"price-#{item.symbol}"}>{@prices[item.symbol]}</span>
+-          <button
+-            phx-click="delete"
+-            phx-value-id={item.id}
+-            id={"delete-#{item.id}"}
+-            class="btn btn-xs"
+-          >
+-            Remove
+-          </button>
+-        </li>
+-      </ul>
++      <.async_result :let={prices} assign={@prices}>
++        <:loading>
++          <p id="quotes-loading">Loading quotes…</p>
++        </:loading>
++        <:failed :let={_reason}>
++          <p id="quotes-failed">Quotes unavailable</p>
++        </:failed>
++        <ul id="positions" class="space-y-2">
++          <li :for={item <- @items} id={"position-#{item.id}"} data-position={item.position}>
++            <span class="font-medium">{item.symbol}</span>
++            <span id={"price-#{item.symbol}"}>{prices[item.symbol]}</span>
++            <button
++              phx-click="delete"
++              phx-value-id={item.id}
++              id={"delete-#{item.id}"}
++              class="btn btn-xs"
++            >
++              Remove
++            </button>
++          </li>
++        </ul>
++      </.async_result>
+     </Layouts.app>
+     """
+   end

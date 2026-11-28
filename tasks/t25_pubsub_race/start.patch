@@ -1,0 +1,24 @@
+diff --git a/lib/rooms/chat.ex b/lib/rooms/chat.ex
+index 275e568..f598c22 100644
+--- a/lib/rooms/chat.ex
++++ b/lib/rooms/chat.ex
+@@ -57,8 +57,17 @@ defmodule Rooms.Chat do
+     |> Message.changeset(attrs)
+     |> Repo.insert()
+     |> case do
+-      {:ok, message} -> {:ok, Repo.preload(message, :user)}
+-      other -> other
++      {:ok, message} ->
++        message = Repo.preload(message, :user)
++
++        Task.start(fn ->
++          Phoenix.PubSub.broadcast(Rooms.PubSub, topic(room), {:new_message, message})
++        end)
++
++        {:ok, message}
++
++      other ->
++        other
+     end
+   end
+ 

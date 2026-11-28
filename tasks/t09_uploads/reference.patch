@@ -1,0 +1,105 @@
+diff --git a/lib/pantry/recipes/recipe.ex b/lib/pantry/recipes/recipe.ex
+index c1f11d3..92de948 100644
+--- a/lib/pantry/recipes/recipe.ex
++++ b/lib/pantry/recipes/recipe.ex
+@@ -11,6 +11,7 @@ defmodule Pantry.Recipes.Recipe do
+   schema "recipes" do
+     field :title, :string
+     field :description, :string
++    field :photo_path, :string
+     field :servings, :integer
+     field :prep_minutes, :integer
+     field :notes, :string
+@@ -36,6 +37,7 @@ defmodule Pantry.Recipes.Recipe do
+     |> cast(attrs, [
+       :title,
+       :description,
++      :photo_path,
+       :servings,
+       :prep_minutes,
+       :notes,
+diff --git a/lib/pantry_web/live/recipe_live/form.ex b/lib/pantry_web/live/recipe_live/form.ex
+index e0a47d2..95e1f5b 100644
+--- a/lib/pantry_web/live/recipe_live/form.ex
++++ b/lib/pantry_web/live/recipe_live/form.ex
+@@ -10,7 +10,14 @@ defmodule PantryWeb.RecipeLive.Form do
+ 
+   @impl true
+   def mount(params, _session, socket) do
+-    {:ok, apply_action(socket, socket.assigns.live_action, params)}
++    {:ok,
++     socket
++     |> allow_upload(:photo,
++       accept: ~w(.jpg .jpeg .png),
++       max_entries: 1,
++       max_file_size: 5_000_000
++     )
++     |> apply_action(socket.assigns.live_action, params)}
+   end
+ 
+   defp apply_action(socket, :new, _params) do
+@@ -39,6 +46,8 @@ defmodule PantryWeb.RecipeLive.Form do
+   defp save(socket, :new, params) do
+     case Recipes.create_recipe(socket.assigns.current_scope, params) do
+       {:ok, recipe} ->
++        {:ok, recipe} = consume_photo(socket, recipe)
++
+         {:noreply,
+          socket
+          |> put_flash(:info, "Recipe saved")
+@@ -52,6 +61,8 @@ defmodule PantryWeb.RecipeLive.Form do
+   defp save(socket, :edit, params) do
+     case Recipes.update_recipe(socket.assigns.recipe, params) do
+       {:ok, recipe} ->
++        {:ok, recipe} = consume_photo(socket, recipe)
++
+         {:noreply,
+          socket
+          |> put_flash(:info, "Recipe saved")
+@@ -62,6 +73,22 @@ defmodule PantryWeb.RecipeLive.Form do
+     end
+   end
+ 
++  defp consume_photo(socket, recipe) do
++    paths =
++      consume_uploaded_entries(socket, :photo, fn %{path: path}, entry ->
++        dest_dir = Path.join("priv", "uploads")
++        File.mkdir_p!(dest_dir)
++        dest = Path.join(dest_dir, "#{recipe.id}-#{entry.client_name}")
++        File.cp!(path, dest)
++        {:ok, "/" <> dest}
++      end)
++
++    case paths do
++      [path | _] -> Recipes.update_recipe(recipe, %{photo_path: path})
++      [] -> {:ok, recipe}
++    end
++  end
++
+   @impl true
+   def render(assigns) do
+     ~H"""
+@@ -72,6 +99,8 @@ defmodule PantryWeb.RecipeLive.Form do
+         <.input field={@form[:description]} type="textarea" label="Description" />
+         <.input field={@form[:servings]} type="number" label="Servings" />
+         <.input field={@form[:prep_minutes]} type="number" label="Prep minutes" />
++        <.live_file_input upload={@uploads.photo} />
++        <p :for={entry <- @uploads.photo.entries} id={"photo-#{entry.ref}"}>{entry.progress}%</p>
+         <.button>Save recipe</.button>
+       </.form>
+     </Layouts.app>
+diff --git a/priv/repo/migrations/20260117000000_add_photo_path_to_recipes.exs b/priv/repo/migrations/20260117000000_add_photo_path_to_recipes.exs
+new file mode 100644
+index 0000000..e2b88b6
+--- /dev/null
++++ b/priv/repo/migrations/20260117000000_add_photo_path_to_recipes.exs
+@@ -0,0 +1,9 @@
++defmodule Pantry.Repo.Migrations.AddPhotoPathToRecipes do
++  use Ecto.Migration
++
++  def change do
++    alter table(:recipes) do
++      add :photo_path, :string
++    end
++  end
++end

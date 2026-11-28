@@ -1,0 +1,9 @@
+id: t13_start_async
+title: Replace Task.start with start_async
+fixture: ledger
+tier: 2
+tags: [async, liveview]
+timeout_seconds: 900
+allowed_paths:
+  - lib/ledger_web/live/research_live.ex
+reference_patch: reference.patch

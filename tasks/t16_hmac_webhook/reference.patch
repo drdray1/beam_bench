@@ -1,0 +1,83 @@
+diff --git a/config/config.exs b/config/config.exs
+index 802a8c3..7fc198f 100644
+--- a/config/config.exs
++++ b/config/config.exs
+@@ -9,6 +9,7 @@ import Config
+ 
+ config :ledger,
+   ecto_repos: [Ledger.Repo],
++  webhook_secret: "test-secret",
+   generators: [timestamp_type: :utc_datetime],
+   market_client: Ledger.Market.Stub
+ 
+diff --git a/lib/ledger_web/controllers/webhook_controller.ex b/lib/ledger_web/controllers/webhook_controller.ex
+new file mode 100644
+index 0000000..6de18e0
+--- /dev/null
++++ b/lib/ledger_web/controllers/webhook_controller.ex
+@@ -0,0 +1,47 @@
++defmodule LedgerWeb.WebhookController do
++  @moduledoc """
++  Verifies broker webhooks with HMAC-SHA256 and a 5 minute replay window.
++  """
++
++  use LedgerWeb, :controller
++
++  def create(conn, _params) do
++    {:ok, body, conn} = Plug.Conn.read_body(conn)
++    timestamp = header(conn, "x-timestamp")
++    signature = header(conn, "x-signature")
++
++    if valid?(secret(), timestamp, body, signature) do
++      json(conn, %{ok: true})
++    else
++      conn |> put_status(401) |> json(%{error: "invalid signature"})
++    end
++  end
++
++  defp valid?(secret, timestamp, body, signature)
++       when is_binary(secret) and is_binary(timestamp) and is_binary(signature) do
++    with {unix, ""} <- Integer.parse(timestamp),
++         now <- System.system_time(:second),
++         true <- abs(now - unix) <= 300 do
++      expected = sign(secret, timestamp, body)
++      Plug.Crypto.secure_compare(expected, String.downcase(signature))
++    else
++      _ -> false
++    end
++  end
++
++  defp valid?(_, _, _, _), do: false
++
++  defp sign(secret, timestamp, body) do
++    :crypto.mac(:hmac, :sha256, secret, timestamp <> "." <> body)
++    |> Base.encode16(case: :lower)
++  end
++
++  defp secret, do: Application.fetch_env!(:ledger, :webhook_secret)
++
++  defp header(conn, name) do
++    case Plug.Conn.get_req_header(conn, name) do
++      [value | _] -> value
++      [] -> nil
++    end
++  end
++end
+diff --git a/lib/ledger_web/router.ex b/lib/ledger_web/router.ex
+index 9d4fed9..61cce4b 100644
+--- a/lib/ledger_web/router.ex
++++ b/lib/ledger_web/router.ex
+@@ -37,8 +37,9 @@ defmodule LedgerWeb.Router do
+     end
+   end
+ 
+-  # Other scopes may use custom stacks.
+-  # scope "/api", LedgerWeb do
+-  #   pipe_through :api
+-  # end
++  scope "/api", LedgerWeb do
++    pipe_through :api
++
++    post "/webhooks/broker", WebhookController, :create
++  end
+ end

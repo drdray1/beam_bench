@@ -1,0 +1,10 @@
+id: t24_warnings
+title: Clear the compile warning flood
+fixture: pantry
+tier: 4
+tags: [maintenance]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry/recipes/catalog.ex
+reference_patch: reference.patch
+start_patch: start.patch

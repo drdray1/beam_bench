@@ -1,0 +1,11 @@
+id: t16_hmac_webhook
+title: Verify broker webhooks
+fixture: ledger
+tier: 2
+tags: [security, plug]
+timeout_seconds: 900
+allowed_paths:
+  - lib/ledger_web/controllers/webhook_controller.ex
+  - lib/ledger_web/router.ex
+  - config/config.exs
+reference_patch: reference.patch

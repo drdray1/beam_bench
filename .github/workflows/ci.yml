@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3"
+          elixir-version: "1.18.4"
+
+      - name: Cache deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+            fixtures/pantry/deps
+            fixtures/pantry/_build
+            fixtures/rooms/deps
+            fixtures/rooms/_build
+            fixtures/ledger/deps
+            fixtures/ledger/_build
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'fixtures/*/mix.lock') }}
+
+      - name: Bench deps
+        run: mix deps.get
+
+      - name: Fixture deps
+        run: |
+          mix deps.get --check-locked || true
+          (cd fixtures/pantry && mix deps.get)
+          (cd fixtures/rooms && mix deps.get)
+          (cd fixtures/ledger && mix deps.get)
+
+      - name: Format
+        run: |
+          mix format --check-formatted
+          (cd fixtures/pantry && mix format --check-formatted)
+          (cd fixtures/rooms && mix format --check-formatted)
+          (cd fixtures/ledger && mix format --check-formatted)
+
+      - name: Credo
+        run: mix credo --strict
+
+      - name: Tests
+        run: mix test
+        env:
+          MIX_ENV: test
+
+      - name: Fixture tests
+        run: |
+          (cd fixtures/pantry && mix test --warnings-as-errors)
+          (cd fixtures/rooms && mix test --warnings-as-errors)
+          (cd fixtures/ledger && mix test --warnings-as-errors)
+
+      - name: Verify tasks
+        run: mix bench.verify
+        env:
+          MIX_ENV: test

@@ -1,0 +1,13 @@
+diff --git a/lib/pantry_web/live/recipe_live/index.ex b/lib/pantry_web/live/recipe_live/index.ex
+index fdbf8ea..3e50e61 100644
+--- a/lib/pantry_web/live/recipe_live/index.ex
++++ b/lib/pantry_web/live/recipe_live/index.ex
+@@ -30,7 +30,7 @@ defmodule PantryWeb.RecipeLive.Index do
+     <Layouts.app flash={@flash} current_scope={@current_scope}>
+       <.header>
+         Recipes
+-        <:subtitle>Signed in as {@current_user.email}</:subtitle>
++        <:subtitle>Signed in as {@current_scope.user.email}</:subtitle>
+         <:actions>
+           <.link navigate={~p"/recipes/new"} class="btn btn-primary" id="new-recipe">
+             New recipe

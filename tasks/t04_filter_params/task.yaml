@@ -1,0 +1,9 @@
+id: t04_filter_params
+title: Filter recipes through the URL
+fixture: pantry
+tier: 1
+tags: [liveview, handle_params]
+timeout_seconds: 900
+allowed_paths:
+  - lib/pantry_web/live/recipe_live/index.ex
+reference_patch: reference.patch
