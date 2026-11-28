@@ -37,7 +37,7 @@ defmodule BenchWeb.Layouts do
     ~H"""
     <div class="min-h-screen overflow-x-hidden">
       <header class="studio-nav sticky top-0 z-30 border-b">
-        <div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1">
+        <div class="page-bar mx-auto flex max-w-6xl items-center gap-2 py-1">
           <.link navigate={~p"/"} class="brand-mark flex min-h-11 min-w-0 items-center gap-2">
             <span class="brand-dot" aria-hidden="true"></span>
             <span class="truncate">beam_bench</span>
@@ -70,7 +70,7 @@ defmodule BenchWeb.Layouts do
         </div>
       </header>
 
-      <main class="mx-auto min-w-0 max-w-6xl space-y-6 px-4 py-6">
+      <main class="page-main mx-auto min-w-0 max-w-6xl">
         {render_slot(@inner_block)}
       </main>
     </div>
