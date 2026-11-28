@@ -1,6 +1,5 @@
-# Elixir 1.18.4 / OTP 27 on Debian bookworm. The floating elixir:1.18.4
-# tag is OTP 28.
-FROM hexpm/elixir:1.18.4-erlang-27.3.4.16-debian-bookworm-20260824
+# Elixir 1.20.1 / OTP 28.4 on Debian bookworm.
+FROM hexpm/elixir:1.20.1-erlang-28.4.3-debian-bookworm-20260610
 
 # OpenCode is a real harness (`opencode run`). Cursor CLI, Aider, and Codex CLI
 # are stubs and are not installed.
