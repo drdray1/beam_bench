@@ -184,6 +184,89 @@ Register the module in `BenchHarness.adapter!/1`.
 
 Pass `--model` and, for an HTTP server, `BENCH_OPENAI_BASE_URL`. Record `seed` and `temperature` on the run. Hardware (GPU, quant, context length, measured tokens/sec, TTFT) is a column of its own, not part of the model name.
 
+## Deploy
+
+The root `Dockerfile` builds the coordinator and dashboard for Coolify's Docker build pack. Traefik terminates TLS. The app listens on HTTP inside the container. Do not turn on `force_ssl` in Phoenix, or health checks from Traefik fail.
+
+### Coolify
+
+1. New resource, type Dockerfile. Point it at this repository. Build pack: Docker. Dockerfile path: `Dockerfile`.
+2. Attach a Coolify Postgres database and set `DATABASE_URL` to the internal URL Coolify shows (`ecto://` or `postgres://` both work). The database must already exist. Migrations run when the container starts.
+3. Set the public port to `4000` (or whatever `PORT` is). Health check path: `/health`.
+4. Set the environment variables below. `PHX_HOST` is the public hostname only, such as `bench.example.com`, with no scheme.
+5. In Cloudflare Access, bypass `/health` and `/api/*`. Access cookies block the Coolify health check and worker bearer tokens. The dashboard can stay behind Access.
+
+The container entrypoint runs `BenchCore.Release.migrate/0` and then starts the release. Leave Coolify's start command empty so that entrypoint is used. A pre-deploy command, if you prefer migrations before the new container starts, is:
+
+```bash
+/app/bin/beam_bench eval "BenchCore.Release.migrate"
+```
+
+Roll back with `/app/bin/beam_bench eval "BenchCore.Release.rollback(20260102000000)"`. Do not run `mix bench.seed` in production. The release has no seed step. The image has no Mix.
+
+### Environment
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Postgres URL |
+| `SECRET_KEY_BASE` | yes | `mix phx.gen.secret` |
+| `BENCH_WORKER_TOKEN` | yes | Bearer token for `/api/*` |
+| `PHX_HOST` | yes | Public hostname, used for `check_origin` |
+| `PHX_SCHEME` | no | Defaults to `https` |
+| `PORT` | no | Defaults to `4000` |
+| `POOL_SIZE` | no | Defaults to `10` |
+| `PHX_SERVER` | no | Set to `true` in the image so the endpoint listens. Leave it unset on a worker |
+| `BENCH_REPO_ROOT` | no | Defaults to `/app`, where `tasks/` and `fixtures/` are copied |
+
+`tasks/` and `fixtures/` ship in the image so the coordinator can read prompts and fixture source. Attempt execution on that container is not the GPU path. The image does not include fixture `deps/` or `_build/`.
+
+### GPU host
+
+Run the worker on the machine that has the GPU. Do not mount the Docker socket into the Coolify container.
+
+The worker loads the attempt from Postgres (`Repo.get!`) and writes the score there. It also calls the coordinator over HTTPS to claim and complete. The GPU host needs a checkout of this repo, Elixir 1.18 / OTP 27, fixture deps, and a `DATABASE_URL` that reaches the same database. Publish that Postgres port only to the GPU host. Do not leave it open on the public internet.
+
+`MIX_ENV=prod` makes `runtime.exs` read `DATABASE_URL`. Leave `PHX_SERVER` unset on the worker so it does not bind a port. Set `BENCH_REPO_ROOT` to the checkout. `SECRET_KEY_BASE` must be set because prod config requires it. It does not have to match the coordinator.
+
+```bash
+docker build -t beam_bench_runner:1.18 -f docker/runner/Dockerfile .
+```
+
+That image is the attempt sandbox (`beam_bench_runner:1.18`) for `--executor docker` on this host. `mix bench.worker` itself grades in a local sandbox and does not need the socket.
+
+Point an existing Ollama (or llama.cpp, or vLLM) at the worker and start it:
+
+```bash
+MIX_ENV=prod \
+DATABASE_URL='ecto://user:pass@coolify-db:5432/beam_bench' \
+SECRET_KEY_BASE="$(mix phx.gen.secret)" \
+BENCH_WORKER_TOKEN=the-same-token \
+BENCH_REPO_ROOT="$PWD" \
+PHX_HOST=bench.example.com \
+BENCH_COORDINATOR_URL=https://bench.example.com \
+BENCH_WORKER_NAME=rtx-3070 \
+BENCH_GPU_MODEL="NVIDIA GeForce RTX 3070" \
+BENCH_GPU_VRAM_MB=8192 \
+BENCH_INFERENCE_SERVER=ollama \
+BENCH_OPENAI_BASE_URL=http://127.0.0.1:11434/v1 \
+mix bench.worker
+```
+
+Queue from that same checkout. The coordinator image cannot run Mix:
+
+```bash
+MIX_ENV=prod \
+DATABASE_URL='ecto://user:pass@coolify-db:5432/beam_bench' \
+SECRET_KEY_BASE="$(mix phx.gen.secret)" \
+BENCH_WORKER_TOKEN=the-same-token \
+BENCH_REPO_ROOT="$PWD" \
+PHX_HOST=bench.example.com \
+mix bench.run --executor remote --harness openai_compatible \
+  --model qwen2.5-coder:7b --tasks t01_add_cuisine
+```
+
+`BENCH_OPENAI_BASE_URL` is read on the worker, where Ollama is already running. OpenCode on that same host uses `BENCH_OPENCODE_BASE_URL` the same way. `--model` stays `provider/model` for OpenCode, for example `local/qwen2.5-coder:7b`.
+
 ## Decisions that differ from the first sketch
 
 - LiveView 1.2, because that is what `phx.new` 1.8.17 generates.

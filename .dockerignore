@@ -1,0 +1,13 @@
+.git
+.github
+_build
+deps
+cover
+tmp
+**/.elixir_ls
+**/node_modules
+fixtures/*/_build
+fixtures/*/deps
+fixtures/*/cover
+fixtures/*/priv/static/assets
+apps/*/priv/static/assets

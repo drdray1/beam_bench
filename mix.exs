@@ -8,6 +8,7 @@ defmodule BeamBench.Umbrella.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+      releases: releases(),
       test_coverage: [summary: [threshold: 0]]
     ]
   end
@@ -25,6 +26,18 @@ defmodule BeamBench.Umbrella.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       precommit: ["compile --warnings-as-errors", "format", "credo --strict", "test"]
+    ]
+  end
+
+  defp releases do
+    [
+      beam_bench: [
+        applications: [
+          bench_core: :permanent,
+          bench_harness: :permanent,
+          bench_web: :permanent
+        ]
+      ]
     ]
   end
 end
