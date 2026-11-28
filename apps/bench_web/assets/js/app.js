@@ -25,11 +25,30 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/bench_web"
 import topbar from "../vendor/topbar"
 
+const CopyPrompt = {
+  mounted() {
+    this.el.addEventListener("click", async () => {
+      const source = document.getElementById(this.el.dataset.target)
+      if (!source) return
+      const text = source.value
+      try {
+        await navigator.clipboard.writeText(text)
+      } catch (_error) {
+        source.classList.remove("sr-only")
+        source.focus()
+        source.select()
+        document.execCommand("copy")
+      }
+      this.pushEventTo(this.el, "copied", {})
+    })
+  }
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, CopyPrompt},
 })
 
 // Show progress bar on live navigation and form submits
@@ -45,6 +64,25 @@ liveSocket.connect()
 // >> liveSocket.enableLatencySim(1000)  // enabled for duration of browser session
 // >> liveSocket.disableLatencySim()
 window.liveSocket = liveSocket
+
+const motionOk = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches
+const cursor = document.querySelector(".cursor")
+if (cursor && finePointer && motionOk) {
+  document.documentElement.classList.add("has-cursor")
+  let tx = -100, ty = -100, x = tx, y = ty
+  window.addEventListener("pointermove", (event) => {
+    tx = event.clientX
+    ty = event.clientY
+  })
+  const loop = () => {
+    x += (tx - x) * 0.22
+    y += (ty - y) * 0.22
+    cursor.style.transform = `translate(${x}px,${y}px)`
+    requestAnimationFrame(loop)
+  }
+  loop()
+}
 
 // The lines below enable quality of life phoenix_live_reload
 // development features:

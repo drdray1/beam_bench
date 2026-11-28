@@ -4,6 +4,7 @@ defmodule BenchWeb.RunLive do
   use BenchWeb, :live_view
 
   alias BenchCore.Runs
+  alias BenchWeb.Responsive
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -21,28 +22,66 @@ defmodule BenchWeb.RunLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <.header>
-        {@run.name || @run.model}
-        <:subtitle>{@run.model} · {@run.harness} · {@run.status}</:subtitle>
+        <span class="break-words">{@run.name || @run.model}</span>
+        <:subtitle>
+          <span class="break-all">{@run.model}</span>
+          · {@run.harness} ·
+          <span class="inline-flex items-center gap-2">
+            <i :if={@run.status == "running"} class="ping" aria-hidden="true"></i>
+            {@run.status}
+          </span>
+        </:subtitle>
+        <:actions>
+          <.link navigate={~p"/runs"} class="btn min-h-11 w-full sm:w-auto">All runs</.link>
+        </:actions>
       </.header>
-      <table class="table" id="attempts">
-        <thead>
-          <tr>
-            <th>Task</th>
-            <th>Status</th>
-            <th>Score</th>
-            <th>Pass</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={attempt <- @run.attempts} id={"attempt-#{attempt.id}"}>
-            <td><.link navigate={~p"/attempts/#{attempt.id}"} class="link">{attempt.task_id}</.link></td>
-            <td>{attempt.status}</td>
-            <td>{attempt.composite}</td>
-            <td>{attempt.hidden_passed}/{attempt.hidden_total}</td>
-          </tr>
-        </tbody>
-      </table>
+
+      <.live_component
+        module={BenchWeb.CopyPromptLive}
+        id="copy-prompt"
+        title="Copy a prompt for this run"
+        blurb="Starts from this run's harness, model, and tasks. Change them if you want a different attempt."
+        harness={@run.harness}
+        model={@run.model}
+        tasks={@run.tasks}
+      />
+
+      <section :if={@run.hardware_profile} id="hardware" class="min-w-0">
+        <h2 class="mb-2 font-semibold">Hardware</h2>
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div :for={{label, value} <- hardware_fields(@run.hardware_profile)} class="min-w-0">
+            <dt class="text-xs font-medium uppercase tracking-wide text-base-content/60">{label}</dt>
+            <dd class="break-words text-sm">{value}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <Responsive.data_table id="attempts" rows={@run.attempts} row_id={fn attempt -> "attempt-#{attempt.id}" end}>
+        <:col :let={attempt} label="Task">
+          <.link navigate={~p"/attempts/#{attempt.id}"} class="link inline-flex min-h-11 items-center break-all">
+            {attempt.task_id}
+          </.link>
+        </:col>
+        <:col :let={attempt} label="Status">{attempt.status}</:col>
+        <:col :let={attempt} label="Score">{attempt.composite}</:col>
+        <:col :let={attempt} label="Pass">{attempt.hidden_passed}/{attempt.hidden_total}</:col>
+      </Responsive.data_table>
     </Layouts.app>
     """
   end
+
+  defp hardware_fields(profile) do
+    [
+      {"Label", profile.label},
+      {"GPU", profile.gpu_model || "—"},
+      {"VRAM", vram(profile.gpu_vram_mb)},
+      {"CPU", profile.cpu || "—"},
+      {"Inference", profile.inference_server || "—"},
+      {"Quantization", profile.quantization || "—"}
+    ]
+    |> Enum.map(fn {label, value} -> {label, value || "—"} end)
+  end
+
+  defp vram(nil), do: "—"
+  defp vram(mb), do: "#{mb} MB"
 end

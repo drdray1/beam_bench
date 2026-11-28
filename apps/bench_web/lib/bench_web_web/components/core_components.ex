@@ -320,16 +320,22 @@ defmodule BenchWeb.CoreComponents do
 
   def header(assigns) do
     ~H"""
-    <header class={[@actions != [] && "flex items-center justify-between gap-6", "pb-4"]}>
-      <div>
-        <h1 class="text-lg font-semibold leading-8">
+    <header class={[
+      "pb-4",
+      @actions != [] &&
+        "flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between"
+    ]}>
+      <div class="min-w-0">
+        <h1 class="break-words text-lg font-semibold leading-8">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="text-sm text-base-content/70">
+        <p :if={@subtitle != []} class="break-words text-sm text-base-content/70">
           {render_slot(@subtitle)}
         </p>
       </div>
-      <div class="flex-none">{render_slot(@actions)}</div>
+      <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        {render_slot(@actions)}
+      </div>
     </header>
     """
   end

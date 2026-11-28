@@ -37,6 +37,7 @@ FROM ${RUNNER_IMAGE}
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     ca-certificates \
+    curl \
     libncurses6 \
     libstdc++6 \
     locales \
@@ -59,6 +60,7 @@ WORKDIR /app
 COPY --from=builder /app/_build/prod/rel/beam_bench ./
 COPY tasks /app/tasks
 COPY fixtures /app/fixtures
+COPY .tool-versions /app/.tool-versions
 COPY rel/entrypoint.sh /app/entrypoint.sh
 
 RUN chmod 755 /app/entrypoint.sh \
