@@ -6,6 +6,7 @@ defmodule BenchCore.Runs do
   import Ecto.Query
 
   alias BenchCore.Attempt
+  alias BenchCore.HardwareProfile
   alias BenchCore.Repo
   alias BenchCore.Run
   alias BenchCore.Tasks.Loader
@@ -23,6 +24,18 @@ defmodule BenchCore.Runs do
   def list_runs do
     Repo.all(
       from r in Run, order_by: [desc: r.inserted_at], preload: [:hardware_profile, :attempts]
+    )
+  end
+
+  def list_hardware do
+    Repo.all(from h in HardwareProfile, order_by: [asc: h.label])
+  end
+
+  def list_workers do
+    Repo.all(
+      from w in WorkerRecord,
+        order_by: [desc: w.last_seen_at, desc: w.inserted_at],
+        preload: [:hardware_profile]
     )
   end
 

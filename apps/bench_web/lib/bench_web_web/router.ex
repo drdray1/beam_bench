@@ -30,8 +30,11 @@ defmodule BenchWeb.Router do
 
     live "/", LeaderboardLive, :index
     live "/tasks", HeatmapLive, :index
+    live "/runs", RunsLive, :index
     live "/runs/:id", RunLive, :show
     live "/attempts/:id", AttemptLive, :show
+    live "/hardware", HardwareLive, :index
+    live "/workers", WorkersLive, :index
   end
 
   scope "/api", BenchWeb do

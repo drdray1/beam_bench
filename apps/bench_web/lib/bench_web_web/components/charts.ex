@@ -23,19 +23,42 @@ defmodule BenchWeb.Charts do
     assigns = assign(assigns, :points, points)
 
     ~H"""
-    <svg viewBox="0 0 320 180" class="w-full max-w-md" role="img" aria-label="Cost versus score">
-      <line x1="36" y1="10" x2="36" y2="150" stroke="currentColor" stroke-opacity="0.3" />
-      <line x1="36" y1="150" x2="310" y2="150" stroke="currentColor" stroke-opacity="0.3" />
-      <circle
-        :for={point <- @points}
-        cx={36 + point.x * 1800}
-        cy={150 - point.y * 130}
-        r="5"
-        fill="currentColor"
+    <div class="min-w-0">
+      <svg
+        viewBox="0 0 320 180"
+        class="h-auto w-full max-w-full"
+        role="img"
+        aria-label="Cost versus score"
       >
-        <title>{point.label}</title>
-      </circle>
-    </svg>
+        <defs>
+          <linearGradient id="bench-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#1b3bff" />
+            <stop offset="50%" stop-color="#5b2bff" />
+            <stop offset="100%" stop-color="#1b3bff" />
+          </linearGradient>
+        </defs>
+        <text x="14" y="86" font-size="12" fill="currentColor" transform="rotate(-90 14 86)">
+          Score
+        </text>
+        <text x="168" y="174" text-anchor="middle" font-size="12" fill="currentColor">
+          Cost
+        </text>
+        <line x1="36" y1="10" x2="36" y2="150" stroke="currentColor" stroke-opacity="0.3" />
+        <line x1="36" y1="150" x2="310" y2="150" stroke="currentColor" stroke-opacity="0.3" />
+        <circle
+          :for={point <- @points}
+          cx={36 + point.x * 1800}
+          cy={150 - point.y * 130}
+          r="5"
+          fill="url(#bench-grad)"
+        >
+          <title>{point.label}</title>
+        </circle>
+      </svg>
+      <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <li :for={point <- @points} class="max-w-full break-all">{point.label}</li>
+      </ul>
+    </div>
     """
   end
 
@@ -47,10 +70,19 @@ defmodule BenchWeb.Charts do
     assigns = assign(assigns, :max_tps, max(max_tps, 0.001))
 
     ~H"""
-    <div class="space-y-2">
-      <div :for={row <- @rows} class="grid grid-cols-[1fr_8rem] items-center gap-2 text-sm">
-        <div class="h-2 rounded bg-primary/80" style={"width: #{width(row, @max_tps)}%"}></div>
-        <span class="tabular-nums">{fmt(row.avg_tokens_per_sec)} tok/s</span>
+    <div class="min-w-0 space-y-3">
+      <div :for={row <- @rows} class="min-w-0 space-y-1">
+        <div class="flex items-baseline justify-between gap-3 text-sm">
+          <span class="min-w-0 break-all">{row.model}</span>
+          <span class="shrink-0 tabular-nums">{fmt(row.avg_tokens_per_sec)} tok/s</span>
+        </div>
+        <div class="h-2 rounded" style="background: var(--gh-0)">
+          <div
+            class="h-2 rounded"
+            style={"width: #{width(row, @max_tps)}%; background: var(--grad-loop); background-size: 200% 100%;"}
+          >
+          </div>
+        </div>
       </div>
     </div>
     """

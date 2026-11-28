@@ -201,6 +201,12 @@ defmodule BenchCore.Runner do
       "runs:#{attempt.run_id}",
       {:attempt, attempt.id, status}
     )
+
+    Phoenix.PubSub.broadcast(
+      BenchCore.PubSub,
+      "bench:dashboard",
+      {:attempt, attempt.run_id, status}
+    )
   end
 
   defp collect(adapter, context) do
