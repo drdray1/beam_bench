@@ -1,7 +1,11 @@
 # Coordinator and dashboard image for Coolify.
 # Attempt isolation uses docker/runner/Dockerfile, built on the GPU host.
+#
+# The floating elixir:1.18.4 tag is OTP 28, built against glibc 2.38.
+# This pin is Elixir 1.18.4 / OTP 27 on Debian bookworm, which matches
+# the bookworm-slim runtime below (glibc 2.36).
 
-FROM elixir:1.18.4 AS build
+FROM hexpm/elixir:1.18.4-erlang-27.3.4.16-debian-bookworm-20260824 AS build
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential git ca-certificates \
