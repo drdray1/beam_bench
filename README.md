@@ -20,7 +20,7 @@ Fixtures are standalone Phoenix apps (poncho), not umbrella children. An attempt
 
 ## Requirements
 
-- Elixir 1.20.1 / OTP 28 (CI pins 1.20.1 / 28.4.3)
+- Elixir 1.20.5 / OTP 29.1.3 (`.tool-versions`; CI reads that file)
 - Postgres 16, user `postgres`, password `postgres`
 - The three fixture apps' dependencies (`mix deps.get` inside each)
 
@@ -71,7 +71,7 @@ BENCH_OPENCODE_BASE_URL=http://127.0.0.1:8080/v1 \
 `--executor docker` records that the attempt should run in the runner image. Build it with:
 
 ```bash
-docker build -t beam_bench_runner:1.20 -f docker/runner/Dockerfile .
+docker build -t beam_bench_runner:1.20.5 -f docker/runner/Dockerfile .
 ```
 
 The image warms Hex deps for the three fixtures and installs the OpenCode CLI (`opencode`). Cursor CLI, Aider, and Codex CLI are stubs and are not installed. `BenchCore.Executors.Docker` runs with `--network none` unless you pass a Docker network that can see only the inference server. Grading in `mix bench.run` uses the local Mix sandbox so CI does not need Docker-in-Docker. Use the Docker executor when you want the network and image isolation on a worker. A containerized OpenCode run needs a network that can reach its model endpoint.
@@ -224,15 +224,15 @@ Roll back with `/app/bin/beam_bench eval "BenchCore.Release.rollback(20260102000
 
 Run the worker on the machine that has the GPU. Do not mount the Docker socket into the Coolify container.
 
-The worker loads the attempt from Postgres (`Repo.get!`) and writes the score there. It also calls the coordinator over HTTPS to claim and complete. The GPU host needs a checkout of this repo, Elixir 1.20.1 / OTP 28, fixture deps, and a `DATABASE_URL` that reaches the same database. Publish that Postgres port only to the GPU host. Do not leave it open on the public internet.
+The worker loads the attempt from Postgres (`Repo.get!`) and writes the score there. It also calls the coordinator over HTTPS to claim and complete. The GPU host needs a checkout of this repo, Elixir 1.20.5 / OTP 29.1.3, fixture deps, and a `DATABASE_URL` that reaches the same database. Publish that Postgres port only to the GPU host. Do not leave it open on the public internet.
 
 `MIX_ENV=prod` makes `runtime.exs` read `DATABASE_URL`. Leave `PHX_SERVER` unset on the worker so it does not bind a port. Set `BENCH_REPO_ROOT` to the checkout. `SECRET_KEY_BASE` must be set because prod config requires it. It does not have to match the coordinator.
 
 ```bash
-docker build -t beam_bench_runner:1.20 -f docker/runner/Dockerfile .
+docker build -t beam_bench_runner:1.20.5 -f docker/runner/Dockerfile .
 ```
 
-That image is the attempt sandbox (`beam_bench_runner:1.20`) for `--executor docker` on this host. `mix bench.worker` itself grades in a local sandbox and does not need the socket.
+That image is the attempt sandbox (`beam_bench_runner:1.20.5`) for `--executor docker` on this host. `mix bench.worker` itself grades in a local sandbox and does not need the socket.
 
 Point an existing Ollama (or llama.cpp, or vLLM) at the worker and start it:
 

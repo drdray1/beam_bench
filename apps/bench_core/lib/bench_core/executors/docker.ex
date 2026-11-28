@@ -8,7 +8,7 @@ defmodule BenchCore.Executors.Docker do
   """
 
   def run(workdir, argv, opts \\ []) do
-    image = Keyword.get(opts, :image, "beam_bench_runner:1.20")
+    image = Keyword.get(opts, :image, "beam_bench_runner:1.20.5")
     network = Keyword.get(opts, :network, "none")
 
     args =
@@ -20,7 +20,7 @@ defmodule BenchCore.Executors.Docker do
 
   @doc "Argument vector, without executing Docker. Useful in tests."
   def args(workdir, argv, opts \\ []) do
-    image = Keyword.get(opts, :image, "beam_bench_runner:1.20")
+    image = Keyword.get(opts, :image, "beam_bench_runner:1.20.5")
     network = Keyword.get(opts, :network, "none")
     ["run", "--rm", "--network", network, "-v", workdir <> ":/work", "-w", "/work", image] ++ argv
   end

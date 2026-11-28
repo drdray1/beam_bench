@@ -1,5 +1,13 @@
-# Elixir 1.20.1 / OTP 28.4 on Debian bookworm.
-FROM hexpm/elixir:1.20.1-erlang-28.4.3-debian-bookworm-20260610
+# Attempt runner. Keep in sync with .tool-versions and CI.
+# This image is the Elixir toolchain (it runs Mix), not the Debian runtime.
+
+ARG ELIXIR_VERSION=1.20.5
+ARG OTP_VERSION=29.1.3
+ARG DEBIAN_VERSION=bookworm-20261123-slim
+ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
+ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
+
+FROM ${BUILDER_IMAGE}
 
 # OpenCode is a real harness (`opencode run`). Cursor CLI, Aider, and Codex CLI
 # are stubs and are not installed.
