@@ -15,6 +15,16 @@ defmodule BenchWeb.Router do
     plug BenchWeb.Plugs.WorkerAuth
   end
 
+  pipeline :health do
+    plug :accepts, ["json"]
+  end
+
+  scope "/", BenchWeb do
+    pipe_through :health
+
+    get "/health", HealthController, :show
+  end
+
   scope "/", BenchWeb do
     pipe_through :browser
 

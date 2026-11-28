@@ -206,13 +206,23 @@ defmodule BenchCore.Checks do
   end
 
   defp parse_exunit(output) do
+    plain = String.replace(output, ~r/\e\[[0-9;]*m/, "")
+
     cond do
-      Regex.run(~r/(\d+) tests?, 0 failures/, output) ->
-        [_, n] = Regex.run(~r/(\d+) tests?, 0 failures/, output)
+      Regex.run(~r/Result: (\d+)\/(\d+) passed/, plain) ->
+        [_, passed, total] = Regex.run(~r/Result: (\d+)\/(\d+) passed/, plain)
+        {String.to_integer(passed), String.to_integer(total)}
+
+      Regex.run(~r/Result: (\d+) passed/, plain) ->
+        [_, n] = Regex.run(~r/Result: (\d+) passed/, plain)
         {String.to_integer(n), String.to_integer(n)}
 
-      Regex.run(~r/(\d+) tests?, (\d+) failures?/, output) ->
-        [_, total, failed] = Regex.run(~r/(\d+) tests?, (\d+) failures?/, output)
+      Regex.run(~r/(\d+) tests?, 0 failures/, plain) ->
+        [_, n] = Regex.run(~r/(\d+) tests?, 0 failures/, plain)
+        {String.to_integer(n), String.to_integer(n)}
+
+      Regex.run(~r/(\d+) tests?, (\d+) failures?/, plain) ->
+        [_, total, failed] = Regex.run(~r/(\d+) tests?, (\d+) failures?/, plain)
         total = String.to_integer(total)
         failed = String.to_integer(failed)
         {total - failed, total}
@@ -223,7 +233,12 @@ defmodule BenchCore.Checks do
   end
 
   defp parse_coverage(output) do
-    Regex.scan(~r/^\s*([\d.]+)%\s+\|\s+([A-Z][\w.]+)\s*$/m, output)
+    plain = String.replace(output, ~r/\e\[[0-9;]*m/, "")
+
+    Regex.scan(
+      ~r/^\s*\|?\s*([\d.]+)%\s+\|\s+([A-Z][\w.]+)\s*\|?\s*$/m,
+      plain
+    )
     |> Map.new(fn [_, percent, module] -> {module, String.to_float(percent)} end)
   end
 end
