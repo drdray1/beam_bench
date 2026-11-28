@@ -283,9 +283,68 @@ pre, code { font-family: var(--mono); }
 .has-cursor .cursor { display: block; }
 .has-cursor, .has-cursor a, .has-cursor button { cursor: none; }
 
+.page-bar {
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+  padding-top: env(safe-area-inset-top);
+}
+.page-main {
+  padding: 8px max(24px, env(safe-area-inset-right)) max(64px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
+}
+
+@media (max-width: 767px) {
+  .page-main > * + * { margin-top: 52px; }
+  .hero-bench { overflow: visible; padding: 20px 0 0; }
+  .orb {
+    right: 28px;
+    top: 0;
+    width: 92px;
+    height: 92px;
+    filter: blur(30px);
+    opacity: 0.42;
+  }
+  .eyebrow { margin-bottom: 22px; }
+  .hero-title {
+    font-size: clamp(2.35rem, 10.5vw, 3.15rem);
+    margin: 0 0 28px;
+  }
+  .gh-stats { margin-top: 40px; column-gap: 48px; row-gap: 8px; }
+  .gh-stat strong { margin-bottom: 12px; }
+  .mq {
+    margin: 8px -24px 0;
+    padding: 22px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  }
+  .mq-track span { font-size: 1.05rem; letter-spacing: 0.01em; }
+  .copy-prompt { padding: 24px 20px; }
+  .copy-fields { gap: 20px; }
+  .copy-field { gap: 8px; }
+  .copy-prompt .select {
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 48px;
+    border: 1.5px solid var(--rule);
+    border-radius: 14px;
+    background-color: var(--surface);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23a29f95' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 16px;
+    padding-right: 42px;
+  }
+  .copy-prompt .input { min-height: 48px; border-radius: 14px; border: 1.5px solid var(--rule); }
+  .heat-scroll { margin-top: 8px; }
+  .rows { margin-top: 8px; }
+}
+
 @media (min-width: 768px) {
+  .page-bar { padding-left: 16px; padding-right: 16px; padding-top: 0; }
+  .page-main { padding: 1.5rem 1rem; }
+  .page-main > * + * { margin-top: 1.5rem; }
   .row { grid-template-columns: 64px minmax(0, 1.2fr) minmax(0, 1fr) 52px; gap: 20px; padding: 28px 8px; }
-  .orb { width: 28vw; height: 28vw; right: -6vw; filter: blur(2px); }
+  .orb { width: 28vw; height: 28vw; right: -6vw; top: -4vh; filter: blur(2px); opacity: 0.85; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -57,29 +57,29 @@ defmodule BenchWeb.CopyPromptLive do
     assigns = assign(assigns, :task_ids, AgentPrompt.task_ids())
 
     ~H"""
-    <section id={@id} class="min-w-0 rounded-box border border-primary/40 bg-base-200 p-4">
+    <section id={@id} class="copy-prompt min-w-0 rounded-box border border-primary/40 bg-base-200 p-4">
       <h2 class="text-lg font-semibold">{@title}</h2>
       <p class="mt-1 text-sm text-base-content/70">{@blurb}</p>
 
-      <form id={"#{@id}-form"} phx-change="change" phx-target={@myself} class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label class="flex min-w-0 flex-col gap-1 text-sm">
+      <form id={"#{@id}-form"} phx-change="change" phx-target={@myself} class="copy-fields mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="copy-field flex min-w-0 flex-col gap-1 text-sm">
           Harness
           <select name="harness" class="select min-h-11 w-full">
             <option :for={name <- @harnesses} value={name} selected={name == @harness}>{name}</option>
           </select>
         </label>
-        <label class="flex min-w-0 flex-col gap-1 text-sm">
+        <label class="copy-field flex min-w-0 flex-col gap-1 text-sm">
           Model
           <input type="text" name="model" value={@model} class="input min-h-11 w-full" />
         </label>
-        <label class="flex min-w-0 flex-col gap-1 text-sm">
+        <label class="copy-field flex min-w-0 flex-col gap-1 text-sm">
           Where it runs
           <select name="mode" class="select min-h-11 w-full">
             <option value="local" selected={@mode == "local"}>This machine</option>
             <option value="remote" selected={@mode == "remote"}>Remote worker</option>
           </select>
         </label>
-        <label class="flex min-w-0 flex-col gap-1 text-sm">
+        <label class="copy-field flex min-w-0 flex-col gap-1 text-sm">
           Tasks
           <select name="task_choice" class="select min-h-11 w-full">
             <option value="all" selected={@task_choice == "all"}>All tasks</option>
