@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Per-repo OpenCode config (commit to the repo). Requires {:tidewave, "~> 0.9", only: :dev} in mix.exs
+  // and `plug Tidewave` inside `if Mix.env() == :dev` in endpoint.ex (above `if code_reloading?`).
+  // V2 format: servers go under mcp.servers (Tidewave's own OpenCode page still shows the V1 shape).
+  "mcp": {
+    "servers": {
+      "tidewave": {
+        // stdio proxy: one MCP for every worktree; each tool takes a `port` argument and forwards to
+        // the dev server on 127.0.0.1:<port>. Browser tools off (the desktop app has its own browser).
+        "type": "local",
+        "command": ["mix", "tidewave.proxy", "--no-browser-tools"],
+        "cwd": ".",
+        // Inkling mis-calls tools nested in Code Mode (see the flux server), so list these directly.
+        "codemode": false
+      }
+    }
+  }
+  // Do NOT put permissions here: the server's global rules and policies apply (tidewave_project_eval and
+  // tidewave_execute_sql_query ask; get_docs / get_source_location / get_logs allowed).
+}
