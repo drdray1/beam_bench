@@ -277,3 +277,5 @@ mix bench.run --executor remote --harness openai_compatible \
 - Charts are SVG in LiveView, not a JavaScript chart library.
 - Mutation grading is search-and-replace in `checks.yaml`, not a third-party mutator.
 - Starting states are patches in the monorepo, not per-fixture git submodules.
+
+Coding jobs can be handed off from Hermes to the OpenCode hub.
