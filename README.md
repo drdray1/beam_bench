@@ -279,3 +279,8 @@ mix bench.run --executor remote --harness openai_compatible \
 - Starting states are patches in the monorepo, not per-fixture git submodules.
 
 Coding jobs can be handed off from Hermes to the OpenCode hub.
+
+## Deployment
+
+**Prod — Coolify:** `bench.foresightcode.com`. There is no Fly deployment —
+Coolify is the only environment.
